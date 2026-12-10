@@ -91,6 +91,33 @@ static void check_layout_work(void) {
   assert(plan.main.count==1&&plan.point==32&&!plan.support.count);
   // Probe each point just once, even though no size fits with support present.
   assert(clock_queries==9);
+
+  // The secondary row must yield to a primary that fits only on its own.
+  // This separately probes clock/scalar point fitting and text wrapping.
+  g.bottom=top+54;
+  for(unsigned vector=0;vector<=1;++vector){
+    activity_layout_build_in("00:05","","","",false,vector,!vector,true,false,false,false,
+        18,18,top,counted_body,counted_clock,NULL,&plan,24,18,26,g);
+    assert(plan.main.count==1&&!plan.secondary);
+    assert(!strcmp(plan.main.text[0],"00:05"));
+  }
+  g.bottom=top+43;
+  activity_layout_build_in("Active","","","",false,false,false,true,false,false,false,
+      18,18,top,counted_body,counted_body,NULL,&plan,24,18,26,g);
+  assert(plan.main.count==1&&!plan.secondary);
+  assert(!strcmp(plan.main.text[0],"Active"));
+  // The full artwork footer cannot fit one title line even on its own.
+  // Reserve the same compact home before and after the cover is delivered.
+  g.bottom=top+50;
+  ActivityLayout pending;
+  activity_layout_build_in("Track","","","Artist",true,false,false,true,false,false,true,
+      18,18,top,counted_body,counted_body,NULL,&pending,24,18,26,g);
+  assert(pending.main.count==1&&pending.point==24&&!pending.secondary);
+  assert(pending.icon_size==22&&pending.footer.count==1);
+  activity_layout_build_in("Track","","","Artist",true,false,false,true,true,false,true,
+      18,18,top,counted_body,counted_body,NULL,&plan,24,18,26,g);
+  assert(memcmp(&plan,&pending,sizeof(plan))==0);
+
 }
 int main(void) {
   check_layout_work();

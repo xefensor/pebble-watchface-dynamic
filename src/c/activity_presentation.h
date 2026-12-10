@@ -100,6 +100,7 @@ static inline void activity_layout_build_in(const char *main,const char *role,
     bool secondary,bool image,bool meter,bool footer_symbol,int footer_point,int support_point,int top,MusicMeasure measure,
     MusicMeasure scalar_measure,void *context,ActivityLayout *out,
     int body_point,int secondary_point,int secondary_height,ActivityGeometry geometry) {
+  bool compact_media=false;
 layout_again:
   memset(out,0,sizeof(*out));out->top=top;out->media=media;out->secondary=secondary;
   out->vector=vector;out->scalar=scalar;out->left=geometry.left;out->width=geometry.width;
@@ -110,10 +111,10 @@ layout_again:
   /* The artwork home exists before bytes arrive, so metadata never reflows
    * merely because an image finishes loading. Keep the legacy argument. */
   (void)image;
-  out->icon_size=footer_symbol?(media?40:28):0;
+  out->icon_size=footer_symbol?(media?(compact_media?22:40):28):0;
   out->footer_left=geometry.footer_left+(out->icon_size?8+out->icon_size:0);
   out->footer_width=geometry.footer_left+geometry.footer_width-out->footer_left;out->footer_point=footer_point;
-  const int footer_lines=media?2:footer_symbol?(strchr(footer,'\n')?2:1):
+  const int footer_lines=media?(compact_media?1:2):footer_symbol?(strchr(footer,'\n')?2:1):
       strchr(footer,'\n')||measure(context,footer,footer_point).width>out->footer_width?MUSIC_MAX_LINES:1;
   music_wrap(footer,out->footer_point,out->footer_width,footer_lines,media,measure,context,&out->footer);
   const int footer_height=music_line_offsets(&out->footer,out->footer_point,
@@ -132,7 +133,11 @@ layout_again:
     out->footer_baseline[i]+=footer_bottom-footer_box+text_offset;
   const int footer_top=footer_bottom-footer_box;
   const int limit=footer_top-(footer_top<footer_bottom?8:0);
-  if(content_top>=limit){if(secondary){secondary=false;goto layout_again;}return;}
+  if(content_top>=limit){
+    if(secondary){secondary=false;goto layout_again;}
+    if(media&&!compact_media){compact_media=true;goto layout_again;}
+    return;
+  }
   if(media) {
     out->point=body_point;
     for(int count=secondary&&top>=ACTIVITY_CONTENT_TOP?2:3;count>=1;--count) {
@@ -144,6 +149,10 @@ layout_again:
       }
     }
     if(secondary){secondary=false;goto layout_again;}
+    // Only the constrained fallback uses a smaller, one-line footer;
+    // preserving the full title is more important than optional artwork size.
+    // The fallback still reserves the same geometry when artwork arrives.
+    if(!compact_media){compact_media=true;goto layout_again;}
     out->main.count=0;return;
   }
   if(role[0]){
@@ -189,6 +198,7 @@ layout_again:
     if(!fits){
       if(out->support.count)out->support.count=0;
       if(!fallback_point){
+        if(secondary){secondary=false;goto layout_again;}
         out->main.count=0;out->secondary=false;return;
       }
       out->point=fallback_point;value=without_support;
@@ -213,7 +223,10 @@ layout_again:
       }
       out->main.count=0;
     }
-    if(!out->main.count){out->secondary=false;return;}
+    if(!out->main.count){
+      if(secondary){secondary=false;goto layout_again;}
+      out->secondary=false;return;
+    }
   }
   if(out->support.count) {
     for(int i=0;i<out->support.count;++i)out->support_baseline[i]+=main_bottom+4;

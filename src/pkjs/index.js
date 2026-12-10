@@ -341,7 +341,7 @@ Pebble.addEventListener('showConfiguration', function() {
         item.defaultValue = previous;
       }
       if (item.messageKey === 'NOTIFICATION_APPS' && typeof previous === 'string') { item.defaultValue = previous; }
-      if (nativeSettings && ['TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].indexOf(item.messageKey)>=0) item.defaultValue=nativeSettings[item.messageKey];
+      if (nativeSettings && ['TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE','DATE_FORMAT'].indexOf(item.messageKey)>=0) item.defaultValue=nativeSettings[item.messageKey];
       if (fontAssets.fields.indexOf(item.messageKey)>=0) {
         // Clay's data-URL page has no file/catalog bridge. Its native selects
         // can still assign any font already in the phone's library.

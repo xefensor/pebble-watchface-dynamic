@@ -19,19 +19,20 @@ HARNESS = r'''
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "pebble.h"
 enum { FIRST = 0x464f0000, KEYS = 2570 };
 static unsigned char storage[KEYS][256];
 static size_t sizes[KEYS];
 static size_t capacity = 1024 * 1024;
-static bool fail_data;
+static bool fail_data, fail_read;
 
 bool persist_exists(uint32_t key) {
   assert(key >= FIRST && key - FIRST < KEYS);
   return sizes[key - FIRST] != 0;
 }
 int persist_read_data(uint32_t key, void *out, size_t size) {
-  if (!persist_exists(key)) return -1;
+  if (!persist_exists(key) || (fail_read && (key-FIRST)%257)) return -1;
   if (size > sizes[key - FIRST]) size = sizes[key - FIRST];
   memcpy(out,storage[key - FIRST],size);
   return (int)size;
@@ -100,6 +101,83 @@ static void upload(uint32_t revision,uint32_t id,const uint8_t *bytes,size_t len
   }
 }
 
+// The previous binary search, sharing the real page cache and fixture assets.
+static bool uncached_glyph(uint32_t id,uint32_t code,FontGlyph *glyph) {
+  const int slot=find_asset(id);
+  if(slot<0||code>UINT16_MAX)return false;
+  unsigned first=0,last=s_assets[slot].count;
+  while(first<last){
+    const unsigned middle=first+(last-first)/2;
+    uint8_t entry[ENTRY];
+    if(!read_bytes(slot,HEADER+middle*ENTRY,entry,ENTRY))return false;
+    const unsigned stored=read16(entry);
+    if(stored==code){*glyph=glyph_entry(slot,entry);return true;}
+    if(stored<code)first=middle+1;else last=middle;
+  }
+  return false;
+}
+
+static void assert_same_glyph(const FontGlyph *a,const FontGlyph *b) {
+  assert(a->advance==b->advance&&a->offset==b->offset&&a->bytes==b->bytes&&
+      a->left==b->left&&a->right==b->right&&a->bottom==b->bottom&&a->top==b->top&&a->slot==b->slot);
+}
+
+static unsigned fixture_checks(uint32_t id,uint32_t *digest,bool cached) {
+  const unsigned before=s_access;
+  const uint32_t samples[][12]={
+    {'1','3',':','0','5',0}, {'S','U','N',' ','1','.','1','1','.',0},
+    {'2','1',0xb0,0}, {'4','0','%',0}, {'0','2',':','3','0',0},
+    {'P',0x0159,0xed,'l','i',0x0161,' ',0x017e,'l','u',0}, {0x4e2d,'A',0},
+  };
+  FontGlyph glyph;
+  static uint8_t outline[4*FONT_MAX_POINTS+FONT_MAX_CONTOURS];
+  for(unsigned frame=0;frame<1000;++frame){
+    for(unsigned sample=0;sample<sizeof(samples)/sizeof(*samples);++sample){
+      // Three layout probes and one draw at the same text, as happens while
+      // interpolating between watchface presentations. Read outline in draw.
+      for(unsigned pass=0;pass<4;++pass){
+        for(unsigned i=0;samples[sample][i];++i){
+          const uint32_t code=samples[sample][i];
+          const bool found=cached?font_store_glyph(id,code,&glyph):uncached_glyph(id,code,&glyph);
+          *digest=*digest*33u+(found?glyph.advance:0u);
+          if(found&&pass==3&&glyph.bytes){
+            assert(font_store_outline(&glyph,outline));
+            *digest=*digest*33u+outline[glyph.bytes-1];
+          }
+        }
+      }
+    }
+  }
+  return s_access-before;
+}
+
+static void compare_work(uint32_t id) {
+  FontGlyph a,b;
+  for(unsigned i=1;i<=UINT16_MAX;++i){
+    const bool reference=uncached_glyph(id,i,&a);
+    assert(font_store_glyph(id,i,&b)==reference);
+    if(reference)assert_same_glyph(&a,&b);
+    const unsigned accesses=s_access;
+    assert(font_store_glyph(id,i,&b)==reference&&s_access==accesses);
+    if(reference)assert_same_glyph(&a,&b);
+  }
+  // An intermittent persistent read is not a cacheable missing glyph.
+  memset(s_cache,0,sizeof(s_cache));
+  memset(s_glyph_cache,0,sizeof(s_glyph_cache));
+  fail_read=true;assert(!font_store_glyph(id,'0',&a));fail_read=false;
+  assert(font_store_glyph(id,'0',&a));
+  unsigned count[2];double ticks[2];uint32_t digest[2]={0};
+  for(unsigned mode=0;mode<2;++mode){
+    memset(s_cache,0,sizeof(s_cache));memset(s_glyph_cache,0,sizeof(s_glyph_cache));
+    const clock_t t=clock();
+    count[mode]=fixture_checks(id,&digest[mode],mode!=0);
+    ticks[mode]=(double)(clock()-t)*1000/CLOCKS_PER_SEC;
+  }
+  assert(digest[0]==digest[1]&&count[1]<count[0]/2);
+  printf("Imported font layout/paint fixture: page-cache accesses %u -> %u; host %.2f -> %.2f ms; exact glyphs, outlines and misses\n",
+       count[0],count[1],ticks[0],ticks[1]);
+}
+
 int main(int argc,char **argv) {
   assert(argc==3);
   static uint8_t primary[65535],replacement[65535];
@@ -118,6 +196,7 @@ int main(int argc,char **argv) {
   assert(request(1,3,id,length,NULL,0,&next)==OK && next==length && keys_in_use()==active);
   FontGlyph glyph;
   assert(font_store_glyph(id,0x010d,&glyph) && glyph.bytes && glyph.advance);
+  compare_work(id);
   restart(choices);
   assert(font_store_glyph(id,0x010d,&glyph));
   assert(keys_in_use()==active);
@@ -154,6 +233,19 @@ int main(int argc,char **argv) {
   assert(font_store_ready(choices,7));
   font_store_apply(choices);
   assert(font_store_glyph(second,'0',&glyph));
+  // Recycle a slot which held cached hits and misses; compare the new asset
+  // with uncached lookups rather than assuming matching glyphs.
+  choices[FONT_DATE]=FONT_GOTHIC;
+  font_store_apply(choices);
+  upload(8,id,primary,length);
+  choices[FONT_WATCHFACE]=id;choices[FONT_DATE]=FONT_DEFAULT;
+  font_store_apply(choices);
+  for(unsigned i=0x20;i<0x180;++i){
+    FontGlyph reference;
+    const bool found=uncached_glyph(id,i,&reference);
+    assert(font_store_glyph(id,i,&glyph)==found);
+    if(found)assert_same_glyph(&reference,&glyph);
+  }
 
   // Reset and reopen with no writable fonts on the watch.
   memset(choices,0,sizeof(choices));
@@ -181,7 +273,7 @@ writeFileSync(dest, compiler.compile(create(readFileSync(source))).bytes);
         )
     executable = directory / "test"
     subprocess.run(
-        [os.environ.get("CC", "cc"), "-std=c99", "-Wall", "-Wextra", "-Werror",
+        [os.environ.get("CC", "cc"), "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
          "-I", tmp, "-I", str(ROOT / "src/c"), str(directory / "test.c"), "-o", str(executable)],
         check=True,
     )

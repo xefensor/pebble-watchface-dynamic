@@ -1151,6 +1151,17 @@ module.exports = function() {
       }
       ctx.restore();
     }
+    function updatePreviewHints(){
+      var timerProvider='50e9ef12-a5ab-4369-a3b5-3447bfba5151';
+      var unavailable=previewState==='music'&&!field('SHOW_MUSIC').get()||
+        previewState==='timer'&&(!field('SHOW_ACTIVITIES').get()||activityHidden.indexOf(timerProvider)>=0)||
+        previewState==='notification'&&(!notification.get()||noticeMode.value!=='preview')||
+        previewState==='notification-summary'&&(!notification.get()||noticeMode.value==='app');
+      timelineCaption.hidden=previewState!=='timeline';
+      disabledCaption.hidden=!unavailable;
+      formatCaption.hidden=Number(field('CLOCK_FORMAT').get())!==0||
+        Number(assets.systemFormat)===12||Number(assets.systemFormat)===24;
+    }
     function drawLayoutPreview(){
       var ctx=canvas.getContext('2d'),nightMode=previewNight();
       var bg=color(nightMode?'NIGHT_BACKGROUND_COLOR':'BACKGROUND_COLOR'),ink=color(nightMode?'NIGHT_TEXT_COLOR':'TEXT_COLOR');
@@ -1224,7 +1235,7 @@ module.exports = function() {
         }
       }
       drawDisconnectedBadge(ctx,bg,lowBg,divider);
-      ctx.restore();previewCaption.textContent=previewDescription('layoutApproximation');timelineCaption.hidden=previewState!=='timeline';disabledCaption.hidden=true;formatCaption.hidden=true;
+      ctx.restore();previewCaption.textContent=previewDescription('layoutApproximation');updatePreviewHints();
       if(peek){
         var key='timeline-'+time+'-'+(nightMode?'dark':'light');
         var frame=assets.frames[key];
@@ -1277,11 +1288,7 @@ module.exports = function() {
       var frame = (assets.frames || {})[key];
       var ctx = canvas.getContext('2d');
       previewCaption.textContent = previewDescription(exactTheme ? 'previewSettingsNote' : 'previewCustomHelp');
-      timelineCaption.hidden = previewState !== 'timeline';
-      disabledCaption.hidden = !(previewState === 'music' && !field('SHOW_MUSIC').get() ||
-        previewState === 'timer' && (!field('SHOW_ACTIVITIES').get() || !field('SHOW_MUSIC').get()) ||
-        previewState === 'notification' && (!notification.get() || noticeMode.value !== 'preview') || previewState === 'notification-summary' && (!notification.get() || noticeMode.value === 'app'));
-      formatCaption.hidden = Number(field('CLOCK_FORMAT').get()) !== 0 || Number(assets.systemFormat) === 12 || Number(assets.systemFormat) === 24;
+      updatePreviewHints();
       ctx.fillStyle = css(background); ctx.fillRect(0,0,previewWidth,previewHeight);
       if (!frame) { previewCaption.textContent = t('noExample'); return; }
       if (typeof frame === 'string') { frame = {src:frame}; }

@@ -149,3 +149,62 @@ test('v4 adds date after the five released font roles and preserves older assign
   assert.equal(c.status().delivery.applied,true);
   assert.equal(state.read(local).DATE_FORMAT,1);
 });
+
+test('checked font decoding preserves all padding cases and rejects altered packs', () => {
+  for (const length of [8, 9, 10, 1024, 1025, 1026, assets.maxBytes-2, assets.maxBytes-1, assets.maxBytes]) {
+    const bytes=Uint8Array.from({length},(_,i)=>(i * 193 ^ i >>> 8) & 255);
+    bytes.set([68,70,1,0]);
+    const data=Buffer.from(bytes).toString('base64'), id=assets.id(bytes);
+    assert.deepEqual(assets.decode(data),bytes,length);
+    assert.deepEqual(assets.decode(data,id),bytes,length);
+    assert.equal(assets.decode(data,id ^ 128),null,length);
+    for(const broken of [data.slice(0,4)+'!'+data.slice(5),data.slice(0,-2)+'=A',
+      data.slice(0,12)+'\u00ff'+data.slice(13),' '+data,data.slice(0,-1)]) {
+      assert.equal(assets.decode(broken),null,length);
+    }
+  }
+  assert.equal(assets.decode(Buffer.alloc(12).toString('base64')),null);
+  assert.equal(assets.decode(Buffer.alloc(assets.maxBytes+1).toString('base64')),null);
+});
+
+test('late callbacks cannot retry a previous same-sized font or superseded attempt', () => {
+  const local=storage(), sent=[], scheduled=[];
+  const fonts=[1,2].map(n=>{
+    const bytes=Uint8Array.from([68,70,1,0,0,0,0,n]), id=assets.id(bytes);
+    assert.ok(assets.save(local,{id,name:'Font '+n,data:Buffer.from(bytes).toString('base64')}));
+    return id;
+  });
+  const errors=[];
+  const delivery=require('../src/pkjs/font-delivery').create(local,
+    (packet,ok,fail)=>sent.push({data:packet.FONT_DATA,fail}),
+    (fn,delay)=>{const entry={fn,delay,cancelled:false};scheduled.push(entry);return entry;},
+    entry=>{entry.cancelled=true;});
+  delivery.stage(88,fonts,error=>errors.push(error));
+  const firstTimer=scheduled[0];
+  delivery.receive(sent[0].data.slice()); // watch already has this whole font
+  assert.deepEqual(sent.map(x=>display.get(x.data,8)),fonts);
+  const secondTimer=scheduled.at(-1), scheduledBefore=scheduled.length;
+  assert.equal(secondTimer.delay,18000);
+  sent[0].fail(); // delayed send error, same BEGIN and total but wrong font
+  firstTimer.fn(); // also model a cancelled timer callback already on the queue
+  assert.equal(scheduled.length,scheduledBefore);
+  assert.equal(secondTimer.cancelled,false);
+  assert.equal(sent.length,2);
+
+  secondTimer.fn(); // retry the current font via the timeout
+  assert.equal(sent.length,3);
+  assert.deepEqual(sent[2].data,sent[1].data);
+  const retryTimer=scheduled.at(-1);
+  sent[1].fail(); // delayed failure from the now superseded attempt
+  assert.equal(retryTimer.cancelled,false);
+  assert.equal(scheduled.at(-1),retryTimer);
+
+  sent[2].fail(); // a current failure still cancels/reschedules as before
+  assert.equal(retryTimer.cancelled,true);
+  assert.equal(scheduled.at(-1).delay,500);
+  scheduled.at(-1).fn();
+  assert.equal(sent.length,4);
+  assert.deepEqual(sent[3].data,sent[1].data);
+  delivery.receive(sent[3].data.slice());
+  assert.deepEqual(errors,[undefined]);
+});

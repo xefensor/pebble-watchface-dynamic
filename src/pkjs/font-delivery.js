@@ -22,8 +22,8 @@ function create(storage, send, later, cancel) {
     var id = transfer.ids.shift();
     if (id === undefined) { complete(); return; }
     var asset = assets.load(storage, id);
-    var bytes = asset && assets.decode(asset.data);
-    if (!bytes || assets.id(bytes) !== id) { complete('watch_font_missing'); return; }
+    var bytes = asset && assets.decode(asset.data, id);
+    if (!bytes) { complete('watch_font_missing'); return; }
     transfer.id = id;
     transfer.bytes = bytes;
     request(BEGIN, bytes.length);
@@ -34,6 +34,10 @@ function create(storage, send, later, cancel) {
     current.op = op;
     current.position = position;
     current.attempt = 0;
+    // A transfer can move to another font with the same BEGIN length, or
+    // another data chunk with the same position. An old callback cannot own
+    // the new request's retry timer even if its wire operation looks equal.
+    var step = ++current.step;
     var packet = [1, op, 0, 0];
     frame.put(packet, 4, current.revision);
     frame.put(packet, 8, current.id);
@@ -43,11 +47,12 @@ function create(storage, send, later, cancel) {
       for (var i = position; i < end; ++i) packet.push(current.bytes[i]);
     }
     function deliver() {
-      if (transfer !== current || current.position !== position || current.op !== op) return;
-      if (++current.attempt > 3) { complete('watch_font_transfer'); return; }
+      if (transfer !== current || current.step !== step) return;
+      var attempt = ++current.attempt;
+      if (attempt > 3) { complete('watch_font_transfer'); return; }
       timer = later(deliver, 18000);
       send({FONT_DATA:packet}, function() {}, function() {
-        if (transfer !== current || current.position !== position || current.op !== op) return;
+        if (transfer !== current || current.step !== step || current.attempt !== attempt) return;
         cancel(timer);
         timer = later(deliver, 500);
       });
@@ -71,7 +76,7 @@ function create(storage, send, later, cancel) {
   function stage(revision, ids, callback) {
     stop();
     if (!ids.length) { callback(); return; }
-    transfer = {revision:revision, ids:ids.slice(), complete:callback};
+    transfer = {revision:revision, ids:ids.slice(), complete:callback, step:0};
     beginNext();
   }
   return {stage:stage, stop:stop, receive:receive};

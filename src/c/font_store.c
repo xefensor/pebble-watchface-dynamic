@@ -4,7 +4,7 @@
 
 enum {
   HEADER = 8, ENTRY = 16, PAGE = 256, MAX_SIZE = 65535, MAX_PAGES = 256,
-  SLOTS = 2 * FONT_ROLES, CACHE_PAGES = 6, RESERVED_BYTES = 8192,
+  SLOTS = 2 * FONT_ROLES, CACHE_PAGES = 6, GLYPH_CACHE_SIZE = 16, RESERVED_BYTES = 8192,
   BEGIN = 1, CHUNK = 2, OK = 0, INVALID = 1, NO_SPACE = 2, WRITE_FAILED = 3,
 };
 static const uint32_t FIRST_KEY = 0x464f0000;
@@ -18,6 +18,15 @@ typedef struct {
   uint32_t used;
   uint8_t bytes[PAGE];
 } PageCache;
+
+// Keep the binary-search result for the clock digits and short labels usually
+// measured multiple times and then painted. Outlines still use the page cache.
+typedef struct {
+  uint32_t key;
+  FontGlyph glyph;
+} GlyphCache;
+static const uint32_t GLYPH_CACHE_MISSING = 0x80000000u;
+static GlyphCache s_glyph_cache[GLYPH_CACHE_SIZE];
 
 static Asset s_assets[SLOTS];
 static uint32_t s_active[FONT_ROLES - 1];
@@ -52,6 +61,10 @@ static bool active(uint32_t id) {
 }
 
 static void invalidate(unsigned slot) {
+  for (unsigned i = 0; i < GLYPH_CACHE_SIZE; ++i) {
+    if (((s_glyph_cache[i].key & ~GLYPH_CACHE_MISSING) >> 16) == slot + 1)
+      s_glyph_cache[i].key = 0;
+  }
   for (unsigned i = 0; i < CACHE_PAGES; ++i) {
     if (s_cache[i].slot == slot) s_cache[i].used = 0;
   }
@@ -73,6 +86,9 @@ static void remove_slot(unsigned slot) {
 }
 
 void font_store_load(void) {
+  memset(s_glyph_cache, 0, sizeof(s_glyph_cache));
+  memset(s_cache, 0, sizeof(s_cache));
+  s_access = 0;
   for (unsigned i = 0; i < SLOTS; ++i) {
     if (persist_read_data(slot_key(i), &s_assets[i], sizeof(Asset)) != sizeof(Asset) ||
         s_assets[i].id <= FONT_LECO || s_assets[i].size < HEADER) {
@@ -320,6 +336,13 @@ bool font_store_receive(const uint8_t *data, size_t size, uint8_t reply[FONT_REP
 bool font_store_glyph(uint32_t id, uint32_t code, FontGlyph *glyph) {
   const int slot = find_asset(id);
   if (slot < 0 || code > UINT16_MAX) return false;
+  const uint32_t key = ((uint32_t)(slot + 1) << 16) | code;
+  GlyphCache *cached = &s_glyph_cache[(code ^ (code >> 4) ^ (unsigned)slot) & (GLYPH_CACHE_SIZE - 1)];
+  if (cached->key == key) {
+    *glyph = cached->glyph;
+    return true;
+  }
+  if (cached->key == (key | GLYPH_CACHE_MISSING)) return false;
   unsigned first = 0, last = s_assets[slot].count;
   while (first < last) {
     const unsigned middle = first + (last - first) / 2;
@@ -328,11 +351,15 @@ bool font_store_glyph(uint32_t id, uint32_t code, FontGlyph *glyph) {
     const unsigned stored = read16(entry);
     if (stored == code) {
       *glyph = glyph_entry(slot, entry);
+      cached->glyph = *glyph;
+      cached->key = key;
       return true;
     }
     if (stored < code) first = middle + 1;
     else last = middle;
   }
+  // Only remember a completed search, never an intermittent page-read error.
+  cached->key = key | GLYPH_CACHE_MISSING;
   return false;
 }
 

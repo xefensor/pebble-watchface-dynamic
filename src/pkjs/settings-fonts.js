@@ -36,8 +36,11 @@ function catalogDetails(metadata) {
 }
 
 function parseAsset(asset) {
-  const bytes = asset && assets.decode(asset.data);
-  if (!bytes || assets.id(bytes) !== asset.id) return null;
+  const bytes = asset && assets.decode(asset.data, asset.id);
+  return bytes ? parseFontBytes(bytes) : null;
+}
+
+function parseFontBytes(bytes) {
   const data = new DataView(bytes.buffer);
   const count = data.getUint16(4, true);
   if (8 + count * 16 > bytes.length) return null;
@@ -308,7 +311,9 @@ function install(options, createFont) {
     const asset = {id:compiled.id, name:compiled.name, data:formatBytes(compiled.bytes)};
     const saved = await message({type:'font_store',asset});
     if (!saved || !saved.ok) throw Error('Phone storage');
-    cached.set(asset.id,parseAsset(asset));
+    // The local compiler already hashed these exact bytes, and the host
+    // verified the saved asset. Do not decode and verify our own output again.
+    cached.set(asset.id,parseFontBytes(compiled.bytes));
     library.set(asset.id,asset.name);
     if (request === session) {
       showChoices();

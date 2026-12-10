@@ -970,3 +970,11 @@ test('a partial settings storage failure cannot leave the read cache stale',()=>
   assert.equal(f.settings().SHOW_MUSIC,false);
   assert.equal(f.contextOptions.getSettings().showMusic,false);
 });
+
+test('legacy settings reopens at the saved date format without losing the font choices',()=>{
+  const f=fixture({DATE_FORMAT:1,FONT_CLOCK:2});
+  f.handlers.showConfiguration();
+  assert.equal(named(f,'DATE_FORMAT').defaultValue,1);
+  assert.equal(named(f,'FONT_CLOCK').defaultValue,2);
+  assert.equal(f.storageWrites['clay-settings']??0,0);
+});

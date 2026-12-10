@@ -243,6 +243,25 @@ async function run(name,options,check){
   await verifyTimeline(evaluate,platform);
   return {...result,textSizePreview:true,timelinePixels:true,disconnectedBadge:true};
  });
+ await run('preview-availability',{platform:'emery'},async({evaluate})=>{
+  return evaluate('('+async function(){
+   const {$,check,open,choose,change}=testHelpers();
+   const provider=id=>$('[data-provider="'+id+'"] input');
+   const warning=()=>!$('.dynamic-example-disabled').hidden;
+   const TIMER='50e9ef12-a5ab-4369-a3b5-3447bfba5151';
+   await open('activities');provider('builtin:music').click();
+   await open('layout');await change('#dynamic-preview-scene','timer');
+   check(!warning(),'Timer availability does not depend on the built-in Music toggle');
+   await change('#dynamic-preview-scene','music');check(warning(),'Disabled Music is labelled');
+   await choose('DATE_FORMAT',1);check(warning(),'Month-first approximation preserves the Music warning');
+   await change('#dynamic-preview-scene','notification');check(warning(),'Month-first approximation preserves the Notification warning');
+   await open('activities');provider(TIMER).click();
+   await open('layout');await change('#dynamic-preview-scene','timer');check(warning(),'Hidden Timer is labelled in an approximation');
+   await open('activities');provider(TIMER).click();
+   await open('layout');await change('#dynamic-preview-scene','timer');check(!warning(),'Enabled Timer is unlabelled in an approximation');
+   return {defaultPreview:true,customPreview:true,timerIndependentOfMusic:true};
+  }.toString()+')()');
+ });
  await run('fonts',{platform:'emery'},async({evaluate,screenshot,sessionId})=>{
   const fixture=fs.readFileSync(path.join(root,'resources/fonts/RobotoCondensed-Bold.ttf')).toString('base64');
   await send('Emulation.setTouchEmulationEnabled',{enabled:true},sessionId);
