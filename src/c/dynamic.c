@@ -148,6 +148,7 @@ static unsigned prv_reading_index(unsigned home){
  return reading_grid_slot(prv_reading_mask(),s_reading_page,home+s_reading_home_offset);
 }
 static const ComplicationSlot *prv_reading_slot(unsigned home){unsigned index=prv_reading_index(home);return index<COMPLICATION_SLOT_COUNT?&s_native->core.complications.slots[index]:NULL;}
+static uint32_t s_context_timer_deadline;
 static AppTimer *s_context_timer, *s_startup_timer, *s_motion_timer,*s_activity_timer,*s_presentation_timer;
 static const uint8_t s_body_points[] = {14,16,20,22,24,26,28,32};
 #define BODY_FONT_COUNT (sizeof(s_body_points)/sizeof(s_body_points[0]))
@@ -168,7 +169,7 @@ static void prv_sync_layers(void);
 static void prv_send_clock_format(void);
 static void prv_send_display(void);
 static void prv_display_reply(const DisplayPreferences *value,uint8_t status,uint8_t flags);
-static void prv_schedule_context_expiry(void);
+static void prv_schedule_context_expiry(bool rebase);
 static void prv_context_expired(void *context);
 static MusicTextMetrics prv_music_measure(void *context,const char *text,int point);
 static MusicTextMetrics prv_activity_clock_measure(void *context,const char *text,int point);
@@ -628,18 +629,24 @@ static void prv_sync_layers(void) {
   prv_dirty(s_context_layer);
   if(!(s_slide_active&&!s_layout_active))prv_dirty(s_background_layer);
 }
-static void prv_schedule_context_expiry(void) {
-  if(s_context_timer) {app_timer_cancel(s_context_timer);s_context_timer=NULL;}
-  const time_t now=time(NULL);
+static void prv_schedule_context_expiry(bool rebase) {
+  time_t now;uint16_t milliseconds;time_ms(&now,&milliseconds);
   if(s_native->activity_plan.cache.valid&&
       (int64_t)now>=(int64_t)s_native->activity_plan.cache.valid_until)
     memset(&s_native->activity_plan,0,sizeof(s_native->activity_plan));
   uint32_t next=dynamic_context_prune(&s_context,now);
   const uint32_t activity_next=pav_state_prune(&s_activities,(uint32_t)now);
   if(activity_next&&(!next||activity_next<next))next=activity_next;
+  // Ordinary provider/phone updates often leave the same expiry in place.
+  // Keep the existing wakeup unless the earliest deadline changes. Refresh
+  // relative time on minute/focus events to handle wall-clock adjustments.
+  if(!rebase&&s_context_timer&&next==s_context_timer_deadline)return;
+  if(s_context_timer){app_timer_cancel(s_context_timer);s_context_timer=NULL;}
+  s_context_timer_deadline=0;
   if(next>(uint32_t)now) {
     const uint32_t seconds=next-(uint32_t)now;
-    s_context_timer=app_timer_register((seconds>3600?3600:seconds)*1000,prv_context_expired,NULL);
+    s_context_timer=app_timer_register((seconds>3600?3600:seconds)*1000-milliseconds,prv_context_expired,NULL);
+    if(s_context_timer)s_context_timer_deadline=next;
   }
 }
 static void prv_activity_clock_tick(void *context) {
@@ -652,7 +659,7 @@ static void prv_activity_clock_tick(void *context) {
 static void prv_context_expired(void *context) {
   (void)context;s_context_timer=NULL;
   if(s_background_layer)prv_dirty(s_background_layer);
-  prv_schedule_context_expiry();prv_apply_unobstructed_layout();
+  prv_schedule_context_expiry(false);prv_apply_unobstructed_layout();
 }
 
 static void prv_draw_drop(GContext *ctx,int cx,int cy,int radius,GColor color) {
@@ -1652,8 +1659,8 @@ static void prv_send_presentation(void) {
     s_outbox_presentation=false;s_native->navigation.pending=true;
   }
 }
-static void prv_request_complications(void) {
-  if(!s_transport_ready)return;
+static void prv_request_complications(bool force_baseline) {
+  if(!s_transport_ready||(!force_baseline&&!s_phone_connected))return;
   DictionaryIterator *iterator;
   const AppMessageResult result = app_message_outbox_begin(&iterator);
   if (result != APP_MSG_OK || iterator == NULL) {
@@ -1661,8 +1668,10 @@ static void prv_request_complications(void) {
     return;
   }
   dict_write_uint8(iterator, MESSAGE_KEY_REQUEST_COMPLICATIONS, 1);
-  dict_write_uint32(iterator, MESSAGE_KEY_REQUEST_CONTEXT, dynamic_context_request_marker(&s_session));
-  dict_write_uint32(iterator, MESSAGE_KEY_REQUEST_ACTIVITIES, s_session.token);
+  if(force_baseline||s_session.rebaseline||s_session.awaiting_baseline)
+    dict_write_uint32(iterator,MESSAGE_KEY_REQUEST_CONTEXT,dynamic_context_request_marker(&s_session));
+  if(force_baseline||!s_activities.last_sequence)
+    dict_write_uint32(iterator,MESSAGE_KEY_REQUEST_ACTIVITIES,s_session.token);
   dict_write_uint8(iterator, MESSAGE_KEY_CLOCK_FORMAT, clock_is_24h_style()?24:12);
   s_outbox_format_only=false;
   const AppMessageResult sent = app_message_outbox_send();
@@ -1674,7 +1683,7 @@ static void prv_request_complications(void) {
 
 static void prv_startup_request(void *context) {
   s_startup_timer = NULL;
-  prv_request_complications();
+  prv_request_complications(true);
 }
 
 static void prv_phone_connection_changed(bool connected) {
@@ -1690,7 +1699,7 @@ static void prv_phone_connection_changed(bool connected) {
   s_seen_burst=0;
   s_private_rebaseline=false;
   if(s_background_layer)prv_dirty(s_background_layer);
-  prv_schedule_context_expiry();
+  prv_schedule_context_expiry(false);
   prv_apply_unobstructed_layout();
   if (connected&&s_transport_ready) {
     persist_write_int(PERSIST_KEY_CONTEXT_SESSION, (int32_t)s_session.token);
@@ -1709,12 +1718,10 @@ static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   const bool request_due = wfc_readings_tick(&s_core, time(NULL));
   prv_update_clock();
   prv_apply_colors();
-  // One request on the freshness transition; denied/unavailable slots do not
-  // cause a polling loop. Provider refresh policies belong to the phone host.
-  if (request_due) {
-    prv_request_complications();
-  }
-  prv_schedule_context_expiry();
+  // Refresh readings without rebinding healthy independent activity/context
+  // sources. A missing baseline still gets the original recovery fields.
+  if(request_due)prv_request_complications(false);
+  prv_schedule_context_expiry(true);
 }
 
 
@@ -1801,7 +1808,7 @@ static void prv_focus_did_change(bool focused) {
     // transition for content that changed beneath a system window. Refresh
     // clock/palette before the first visible paint after a minute boundary.
     s_app_focused=false;
-    prv_schedule_context_expiry();prv_apply_unobstructed_layout();
+    prv_schedule_context_expiry(true);prv_apply_unobstructed_layout();
     s_app_focused=true;
     prv_update_clock();prv_apply_colors();
     prv_sync_layers();prv_activity_clock_schedule();
@@ -1840,7 +1847,7 @@ static void prv_inbox_received(DictionaryIterator *iterator, void *context) {
     pav_state_receive(&s_activities,activity_data->type==TUPLE_BYTE_ARRAY?activity_data->value->data:NULL,
         activity_data->type==TUPLE_BYTE_ARRAY?activity_data->length:0,(uint32_t)time(NULL));
     memset(&s_native->activity_plan,0,sizeof(s_native->activity_plan));
-    prv_schedule_context_expiry();
+    prv_schedule_context_expiry(false);
   }
   Tuple *context_data = dict_find(iterator, MESSAGE_KEY_CONTEXT_DATA);
   const uint32_t marker_value = prv_context_request_value(dict_find(iterator, MESSAGE_KEY_REQUEST_CONTEXT));
@@ -1877,7 +1884,7 @@ static void prv_inbox_received(DictionaryIterator *iterator, void *context) {
             &s_seen_burst,s_vibration,quiet_time_is_active())) {
       if(s_vibration==1)vibes_short_pulse();else vibes_double_pulse();
     }
-    prv_schedule_context_expiry();
+    prv_schedule_context_expiry(false);
   }
   Tuple *data = dict_find(iterator, MESSAGE_KEY_COMPLICATION_DATA);
   if (data != NULL) {
