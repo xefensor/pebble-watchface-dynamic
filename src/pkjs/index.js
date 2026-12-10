@@ -69,6 +69,22 @@ function cancelContextBootstrap() {
   if(contextBootstrapTimer!==null)clearTimeout(contextBootstrapTimer);
   contextBootstrapTimer=null;
 }
+// Only remember an acknowledged canonical empty frame in this native session.
+// A real clear after content, any boundary or alert, and any unacknowledged
+// attempt still takes the ordinary shared AppMessage path. No private bytes
+// or hashes are retained here.
+var emptyContext = core.wire.packComplications([], 1);
+var contextWatchToken=0, emptyContextAcked=false, emptyContextGeneration=0;
+function resetEmptyContextAck() { emptyContextAcked=false; ++emptyContextGeneration; }
+function isEmptyRoutineContext(payload) {
+  var data=messageValue(payload,'CONTEXT_DATA'), state=messageValue(payload,'CONTEXT_STATE');
+  if(contextWatchToken<2 || Object.keys(payload).length!==2 ||
+      !Array.isArray(data)||data.length!==emptyContext.length||!Array.isArray(state)||state.length!==13) return false;
+  for(var i=0;i<4;i++)if(state[i]!==((contextWatchToken >>> (8*i))&255))return false;
+  for(var j=4;j<state.length;j++)if(state[j]!==0)return false;
+  for(var k=0;k<data.length;k++)if(data[k]!==emptyContext[k])return false;
+  return true;
+}
 var send = createMessageQueue({
   keys: MessageKeys,
   snapshotChannels:[{name:'activities',dataKey:'ACTIVITY_DATA',sidecarKeys:['REQUEST_ACTIVITIES']}],
@@ -82,6 +98,16 @@ var send = createMessageQueue({
         failure({code:'SUPERSEDED'});return;
       }
     }
+    if(isEmptyRoutineContext(payload)) {
+      if(emptyContextAcked){success();return;}
+      var generation=emptyContextGeneration;
+      Pebble.sendAppMessage(payload,function(){
+        if(emptyContextGeneration===generation)emptyContextAcked=true;
+        success();
+      },failure);
+      return;
+    }
+    if(messageValue(payload,'CONTEXT_DATA')!==undefined)resetEmptyContextAck();
     Pebble.sendAppMessage(payload, success, failure);
   },
   later: function(callback, delay) { return setTimeout(callback, delay); },
@@ -227,6 +253,7 @@ function requestContextSession(attempt,generation) {
   });
 }
 Pebble.addEventListener('ready', function() {
+  contextWatchToken=0;resetEmptyContextAck();
   invalidateSettings();
   display.reconcile(true);
   resyncPresentation();
@@ -235,6 +262,17 @@ Pebble.addEventListener('ready', function() {
   requestContextSession(1,contextBootstrapGeneration);
 });
 var SYSTEM_CLOCK_KEY = 'dynamic-system-clock-v1';
+var savedSystemClockFormat;
+function rememberSystemClockFormat(format) {
+  // Requests and their clock-format replies may repeat the same setting.
+  // Cache only successful writes so a storage error never suppresses a retry.
+  if(savedSystemClockFormat===undefined)savedSystemClockFormat=systemClockFormat();
+  if(savedSystemClockFormat===format)return;
+  try {
+    localStorage.setItem(SYSTEM_CLOCK_KEY,String(format));
+    savedSystemClockFormat=format;
+  } catch (ignored) {}
+}
 function systemClockFormat() {
   try {
     var value = JSON.parse(localStorage.getItem(SYSTEM_CLOCK_KEY));
@@ -251,20 +289,24 @@ Pebble.addEventListener('appmessage', function(event) {
   var format = messageValue(event.payload || {}, 'CLOCK_FORMAT');
   if (format === 12 || format === 24) {
     // This is the OS format, not the watchface's saved override.
-    try { localStorage.setItem(SYSTEM_CLOCK_KEY, JSON.stringify(format)); } catch (ignored) {}
+    rememberSystemClockFormat(format);
   }
-  retrySavedSettings();
+  // Presentation heartbeats do not carry preferences. Pending delivery and
+  // every other packet retain their existing settings recovery path.
+  if(presented===undefined||!display.confirmed()||Object.keys(event.payload).length!==1)
+    retrySavedSettings();
   if (messageValue(event.payload || {}, 'REQUEST_COMPLICATIONS')) { complications.refresh(); }
   var requested = messageValue(event.payload || {}, 'REQUEST_CONTEXT');
   var token = Number(requested);
   if (Number.isInteger(token) && token >= 2 && token <= 2147483647) {
     cancelContextBootstrap();
+    contextWatchToken=token;resetEmptyContextAck();
     context.connectionChanged(true, token);
     // A reset or another watch can reuse the same counter. Every marked
     // baseline request may need recovery; ordinary refreshes use token 1.
     resyncPresentation();
   }
-  else if (token === 1) { context.refresh(); }
+  else if (token === 1) { resetEmptyContextAck();context.refresh(); }
   var activityToken=Number(messageValue(event.payload || {},'REQUEST_ACTIVITIES'));
   if(Number.isInteger(activityToken)&&activityToken>=2&&activityToken<=2147483647)
     activities.connectionChanged(true,activityToken);

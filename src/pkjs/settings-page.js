@@ -996,7 +996,7 @@ module.exports = function() {
       submitHost.appendChild(reloadSaved);
     }
     function signature() {
-      return JSON.stringify(['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','ANIMATIONS','SHOW_STATUS','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].concat(fontKeys).map(function(key) { return field(key).get(); }).concat([notification.get() && appMode.value === 'selected' ? appEntry.value.trim() : '',activityValue()]));
+      return JSON.stringify(['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','DATE_FORMAT','ANIMATIONS','SHOW_STATUS','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].concat(fontKeys).map(function(key) { return field(key).get(); }).concat([notification.get() && appMode.value === 'selected' ? appEntry.value.trim() : '',activityValue()]));
     }
     updateDirty = function() {
       if (!initialSnapshot || restoring) { return; }
@@ -1198,7 +1198,7 @@ module.exports = function() {
       ctx.fillStyle=css(ink);ctx.textAlign='center';
       var time=Number(field('CLOCK_FORMAT').get())||Number(assets.systemFormat)||24;
       paintText(time===12?'1:05':'13:05',point,true,1,previewWidth/2,clock,previewWidth-24);
-      paintText('SUN · 1.11.',16,false,2,previewWidth/2,active?16:31);
+      paintText(Number(field('DATE_FORMAT').get())?'SUN · 11/1':'SUN · 1.11.',16,false,2,previewWidth/2,active?16:31);
       samples.forEach(function(item){
         var i=item.home,sample=item.text;
         ctx.fillStyle=css(lowInk);
@@ -1262,7 +1262,7 @@ module.exports = function() {
         ' · '+t(previewNight()?'Night palette':'Day palette'));
       var enhanced=!!field('SCREEN_SPLIT').get()||Number(field('READING_LAYOUT').get())!==0||!!field('HIDE_READING_TITLES').get()||!!field('SHAKE_READINGS').get();
       if(pageChoice){pageChoice.disabled=!field('SHAKE_READINGS').get();if(pageChoice.disabled)pageChoice.value='0';}
-      if(enhanced||Number(field('TEXT_SIZE').get())||fontPanel&&fontPanel.custom()){drawLayoutPreview();return;}
+      if(enhanced||Number(field('DATE_FORMAT').get())||Number(field('TEXT_SIZE').get())||fontPanel&&fontPanel.custom()){drawLayoutPreview();return;}
 
       var format = Number(field('CLOCK_FORMAT').get());
       if (format !== 12 && format !== 24) { format = Number(assets.systemFormat) === 12 ? 12 : 24; }
@@ -1330,6 +1330,7 @@ module.exports = function() {
     }
     ['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR'].forEach(function(key){field(key).on('input change',updateColors);});
     field('CLOCK_FORMAT').on('change',renderPreview);
+    field('DATE_FORMAT').on('change',renderPreview);
     field('TEXT_SIZE').on('change',renderPreview);
     field('SHOW_MUSIC').on('change',renderPreview);
     field('SHOW_STATUS').on('change',renderPreview);
@@ -1346,7 +1347,7 @@ module.exports = function() {
     initialSnapshot = signature();
     confirmedForm = JSON.parse(JSON.stringify(clay.serialize()));
     if (bridge) bridge.remember(clay.serialize());
-    ['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','ANIMATIONS','SHOW_STATUS','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].forEach(function(key) { field(key).on('input change',updateDirty); });
+    ['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','DATE_FORMAT','ANIMATIONS','SHOW_STATUS','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].forEach(function(key) { field(key).on('input change',updateDirty); });
     updateDirty();
     var displayHost=node(item('dynamic-display-status')),displayLabel,displayRetry,displayBusy=false;
     if(displayHost){

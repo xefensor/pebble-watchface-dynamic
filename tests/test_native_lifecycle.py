@@ -23,6 +23,236 @@ def callback(source, name):
 
 
 class NativeLifecycleTests(unittest.TestCase):
+    def test_body_fonts_load_on_first_use_and_release_only_owned_handles(self):
+        source = (ROOT / 'src/c/dynamic.c').read_text()
+        names = ['prv_body_index', 'prv_point', 'prv_body', 'prv_release_body_fonts',
+                 'prv_window_load', 'prv_window_unload']
+        functions = '\n'.join(callback(source, name) for name in names)
+        resources = re.search(
+            r'static const uint8_t s_body_resources\[BODY_FONT_COUNT\] = \{[^}]+\};',
+            source).group()
+        points = re.search(r'static const uint8_t s_body_points\[\] = \{[^}]+\};',
+                           source).group()
+        harness = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#define BODY_FONT_COUNT 8
+#define FACE_WIDTH 200
+#define FONT_KEY_GOTHIC_24_BOLD "24-bold"
+#define FONT_KEY_GOTHIC_14_BOLD "14-bold"
+typedef int *GFont;
+static GFont s_body_fonts[BODY_FONT_COUNT];
+static bool s_body_loaded[BODY_FONT_COUNT];
+enum {
+  RESOURCE_ID_FONT_BODY_14, RESOURCE_ID_FONT_BODY_16, RESOURCE_ID_FONT_BODY_20,
+  RESOURCE_ID_FONT_BODY_22, RESOURCE_ID_FONT_BODY_24, RESOURCE_ID_FONT_BODY_26,
+  RESOURCE_ID_FONT_BODY_28, RESOURCE_ID_FONT_BODY_32
+};
+static int font_handles[BODY_FONT_COUNT], fallback14, fallback24, sdk_fallback;
+static unsigned loads[BODY_FONT_COUNT], frees[BODY_FONT_COUNT], open_handles;
+static unsigned fallback_loads, sdk_fallback_releases;
+static unsigned resource_get_handle(unsigned resource){return resource;}
+static GFont fonts_load_custom_font(unsigned resource){
+  assert(resource<BODY_FONT_COUNT);
+  ++loads[resource];
+  if(resource==RESOURCE_ID_FONT_BODY_32)return NULL;
+  if(resource==RESOURCE_ID_FONT_BODY_28)return &sdk_fallback;
+  ++open_handles;
+  return &font_handles[resource];
+}
+static GFont fonts_get_system_font(const char *key){
+  ++fallback_loads;
+  return !strcmp(key,FONT_KEY_GOTHIC_24_BOLD)?&fallback24:&fallback14;
+}
+static void fonts_unload_custom_font(GFont font){
+  assert(font&&font!=&fallback14&&font!=&fallback24);
+  if(font==&sdk_fallback){++sdk_fallback_releases;return;}
+  assert(font>=font_handles&&font<font_handles+BODY_FONT_COUNT);
+  ++frees[font-font_handles];--open_handles;
+}
+typedef int Window,Layer,GRect;
+typedef struct {void (*will_change)(void),(*change)(void),(*did_change)(void);} UnobstructedAreaHandlers;
+static Layer layer;
+static Layer *s_window_layer,*s_context_layer,*s_background_layer;
+static int s_background_color;
+static bool s_context_geometry_valid;
+#define GRect(...) (0)
+static void prv_sync_gesture(void){}
+static void prv_update_clock(void){}
+static void prv_unobstructed_area_will_change(void){}
+static void prv_unobstructed_area_change(void){}
+static void prv_unobstructed_area_did_change(void){}
+static void prv_draw_background(void){}
+static void prv_draw_context(void){}
+static void prv_cancel_motion(void){}
+static void prv_private_clear(void){}
+static void window_set_background_color(Window *w,int c){(void)w;(void)c;}
+static Layer *window_get_root_layer(Window *w){(void)w;return &layer;}
+static GRect layer_get_bounds(Layer *l){(void)l;return 0;}
+static Layer *layer_create(GRect b){(void)b;return &layer;}
+static void layer_set_update_proc(Layer *l,void (*cb)(void)){(void)l;(void)cb;}
+static void layer_add_child(Layer *p,Layer *c){(void)p;(void)c;}
+static void layer_set_clips(Layer *l,bool c){(void)l;(void)c;}
+static void layer_destroy(Layer *l){(void)l;}
+static void unobstructed_area_service_subscribe(UnobstructedAreaHandlers h,void *c){(void)h;(void)c;}
+static void unobstructed_area_service_unsubscribe(void){}
+'''
+        harness += points + '\n' + resources + '\n' + functions
+        harness += r'''
+int main(void){
+  (void)prv_sync_gesture;(void)s_context_geometry_valid;
+  Window window=0;
+  prv_window_load(&window); // The stub clock exposes setup before first render.
+  assert(!open_handles&&!fallback_loads);
+  for(unsigned i=0;i<BODY_FONT_COUNT;++i)assert(!loads[i]&&!s_body_fonts[i]);
+  assert(prv_point(-1)==14&&prv_point(15)==14&&prv_point(100)==32);
+  for(unsigned i=0;i<100;++i){
+    assert(prv_body(20)==&font_handles[2]);
+    assert(prv_body(19)==&font_handles[1]);
+  }
+  assert(open_handles==2&&loads[1]==1&&loads[2]==1);
+  // Preserve the SDK's own fallback and our explicit NULL/error fallback.
+  assert(prv_body(31)==&sdk_fallback&&prv_body(28)==&sdk_fallback&&loads[6]==1);
+  assert(prv_body(32)==&fallback24&&prv_body(100)==&fallback24&&loads[7]==1);
+  assert(fallback_loads==1&&open_handles==2);
+  prv_window_unload(&window);
+  assert(!open_handles&&frees[1]==1&&frees[2]==1&&sdk_fallback_releases==1);
+  for(unsigned i=0;i<BODY_FONT_COUNT;++i)assert(!s_body_fonts[i]&&!s_body_loaded[i]);
+  prv_window_load(&window);
+  assert(!open_handles&&loads[1]==1);
+  assert(prv_body(16)==&font_handles[1]&&loads[1]==2);
+  prv_window_unload(&window);
+  assert(!open_handles&&frees[1]==2&&sdk_fallback_releases==1);
+}
+'''
+        with tempfile.TemporaryDirectory() as work:
+            source_path = Path(work) / 'body_fonts.c'
+            binary = Path(work) / 'body_fonts'
+            source_path.write_text(harness)
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Wextra',
+                            '-Werror', str(source_path), '-o', str(binary)], check=True)
+            subprocess.run([str(binary)], check=True)
+
+    def test_native_reads_leave_live_activity_sources_and_expiry_timer_alone(self):
+        source = (ROOT / 'src/c/dynamic.c').read_text()
+        names = ['prv_schedule_context_expiry', 'prv_request_complications',
+                 'prv_startup_request', 'prv_tick_handler']
+        bodies = [callback(source, name) for name in names]
+        harness = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+typedef int AppTimer,DictionaryIterator,AppMessageResult,TimeUnits;
+enum {APP_MSG_OK, APP_MSG_BUSY, APP_LOG_LEVEL_WARNING};
+enum {MESSAGE_KEY_REQUEST_COMPLICATIONS=1,MESSAGE_KEY_CLOCK_FORMAT=2,
+      MESSAGE_KEY_REQUEST_CONTEXT=4,MESSAGE_KEY_REQUEST_ACTIVITIES=8};
+#define APP_LOG(...) ((void)0)
+static bool s_phone_connected=true,s_transport_ready=true,s_format_reply_pending,s_outbox_format_only;
+static bool allocation_fails,due=true,outbox_busy,send_fails;
+static unsigned writes,sends,registrations,cancellations,interval,failures,accepted,clears;
+static unsigned ctx_marker,act_marker;
+static uint32_t s_context_timer_deadline,context_end,activity_end;
+static time_t simulated_time=1000;
+static uint16_t simulated_ms=200;
+static AppTimer timer,*s_context_timer,*s_startup_timer;
+static int s_core,s_context;
+typedef struct {uint32_t token;bool rebaseline,awaiting_baseline;} Session;
+static Session s_session={42,false,false};
+typedef struct {uint32_t last_sequence;} Activities;
+static Activities s_activities={7};
+typedef struct {struct {struct {bool valid;uint32_t valid_until;} cache;} activity_plan;} Native;
+static Native native,*s_native=&native;
+static time_t fake_time(time_t *out){if(out)*out=simulated_time;return simulated_time;}
+#define time fake_time
+static uint16_t time_ms(time_t *out,uint16_t *ms){*out=simulated_time;*ms=simulated_ms;return simulated_ms;}
+static uint32_t dynamic_context_request_marker(Session *s){
+  return s->rebaseline||s->awaiting_baseline?s->token:1;
+}
+static void dynamic_context_request_failed(Session *s){(void)s;++failures;}
+static uint32_t dynamic_context_prune(int *s,time_t at){(void)s;++clears;return context_end>at?context_end:0;}
+static uint32_t pav_state_prune(Activities *s,uint32_t at){(void)s;return activity_end>at?activity_end:0;}
+static void prv_context_expired(void *ctx){(void)ctx;}
+static AppTimer *app_timer_register(uint32_t delay,void(*callback)(void *),void *ctx){
+  assert(callback==prv_context_expired&&!ctx);++registrations;interval=delay;return allocation_fails?NULL:&timer;
+}
+static void app_timer_cancel(AppTimer *value){assert(value==&timer);++cancellations;}
+static AppMessageResult app_message_outbox_begin(DictionaryIterator **it){
+  static DictionaryIterator value;*it=&value;writes=0;ctx_marker=act_marker=0;return outbox_busy?APP_MSG_BUSY:APP_MSG_OK;
+}
+static void dict_write_uint8(DictionaryIterator *it,int key,uint8_t value){
+  assert(it);assert(value==(key==MESSAGE_KEY_CLOCK_FORMAT?24:1));writes|=key;
+}
+static void dict_write_uint32(DictionaryIterator *it,int key,uint32_t value){
+  assert(it);writes|=key;if(key==MESSAGE_KEY_REQUEST_CONTEXT)ctx_marker=value;else act_marker=value;
+}
+static bool clock_is_24h_style(void){return true;}
+static AppMessageResult app_message_outbox_send(void){++sends;return send_fails?APP_MSG_BUSY:APP_MSG_OK;}
+static void wfc_readings_request_accepted(int *s,time_t at){(void)s;assert(at==simulated_time);++accepted;}
+static bool wfc_readings_tick(int *s,time_t at){(void)s;assert(at==simulated_time);return due;}
+static void prv_update_clock(void){}
+static void prv_apply_colors(void){}
+'''
+        harness += '\n'.join(bodies)
+        harness += r'''
+int main(void){
+  enum {READINGS=3, CONTEXT=4, ACTIVITIES=8, ALL=15};
+  /* Same settled session: all four reading requests are independent. */
+  for(unsigned i=0;i<4;i++){prv_tick_handler(NULL,0);assert(writes==READINGS);}
+  assert(sends==4&&accepted==4&&!ctx_marker&&!act_marker);
+  /* A missing baseline still gets the original recovery marker. */
+  s_session.awaiting_baseline=true;prv_tick_handler(NULL,0);
+  assert(writes==(READINGS|CONTEXT)&&ctx_marker==42&&!act_marker);
+  s_session.awaiting_baseline=false;s_activities.last_sequence=0;prv_tick_handler(NULL,0);
+  assert(writes==(READINGS|ACTIVITIES)&&act_marker==42&&!ctx_marker);
+  s_session.token=43;s_session.rebaseline=s_session.awaiting_baseline=true;
+  s_startup_timer=&timer;prv_startup_request(NULL);
+  assert(!s_startup_timer&&writes==ALL&&ctx_marker==43&&act_marker==43);
+  const unsigned before=sends;due=false;prv_tick_handler(NULL,0);assert(sends==before);
+  due=true;s_phone_connected=false;prv_tick_handler(NULL,0);assert(sends==before);
+  s_phone_connected=true;outbox_busy=true;prv_tick_handler(NULL,0);assert(sends==before);
+  outbox_busy=false;send_fails=true;prv_tick_handler(NULL,0);
+  assert(sends==before+1&&accepted==before&&failures==1&&s_session.rebaseline);
+
+  const unsigned prunes_before=clears;
+  context_end=1100;activity_end=1050;prv_schedule_context_expiry(false);
+  assert(s_context_timer&&s_context_timer_deadline==1050&&interval==49800&&registrations==1);
+  for(unsigned i=0;i<20;i++){++simulated_time;prv_schedule_context_expiry(false);}
+  assert(registrations==1&&!cancellations&&clears==prunes_before+21);
+  /* A new nearer lease supersedes the old one; a cancelled lease does too. */
+  activity_end=1030;prv_schedule_context_expiry(false);
+  assert(registrations==2&&cancellations==1&&interval==9800);
+  activity_end=0;prv_schedule_context_expiry(false);
+  assert(registrations==3&&cancellations==2&&s_context_timer_deadline==1100);
+  /* Minute/focus reconcile wall-clock jumps even if expiry hasn't changed. */
+  simulated_time=1099;simulated_ms=999;prv_schedule_context_expiry(true);
+  assert(registrations==4&&cancellations==3&&interval==1);
+  native.activity_plan.cache.valid=true;native.activity_plan.cache.valid_until=1100;
+  simulated_time=1100;prv_schedule_context_expiry(false);
+  assert(!native.activity_plan.cache.valid&&!s_context_timer&&!s_context_timer_deadline&&cancellations==4);
+  /* A failed timer registration is retried rather than mistaken for a live timer. */
+  context_end=16000;allocation_fails=true;prv_schedule_context_expiry(false);
+  assert(!s_context_timer&&!s_context_timer_deadline&&registrations==5);
+  allocation_fails=false;prv_schedule_context_expiry(false);
+  assert(s_context_timer&&s_context_timer_deadline==16000&&interval==3599001&&registrations==6);
+  puts("settled refreshes carry readings only; recovery and expiry deadlines still work");
+}
+'''
+        with tempfile.TemporaryDirectory() as work:
+            source_path = Path(work) / 'followup.c'
+            binary = Path(work) / 'followup'
+            source_path.write_text(harness)
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Wextra',
+                            '-Wno-unused-parameter', '-Werror', str(source_path), '-o', str(binary)],
+                           check=True)
+            subprocess.run([str(binary)], check=True)
+
     def test_actual_callbacks_cancel_covered_work_and_reconcile_without_replaying_motion(self):
         source = (ROOT / 'src/c/dynamic.c').read_text()
         names = ['prv_dirty', 'prv_cancel_motion', 'prv_motion_frame', 'prv_schedule_motion',
@@ -38,6 +268,7 @@ class NativeLifecycleTests(unittest.TestCase):
 #include <time.h>
 #include "watch_layout.h"
 #include "activity_plan_cache.h"
+#include "display_preferences.h"
 #define PAV_PROVIDER_BYTES 37
 #define PAV_ID_BYTES 65
 #define PAV_PRESENTATION_MEDIA 2
@@ -53,7 +284,7 @@ typedef struct { struct { int y; } origin; struct { int h; } size; } GRect;
 #define GRect(x,y,w,h) ((GRect){{y},{h}})
 typedef struct { char provider[37],id[65];int presentation;uint8_t visual_token[8]; } PavCard;
 typedef struct { ActivityPlanCache cache;struct { int top;struct { int count; } main; } layout; } Plan;
-typedef struct { Plan activity_plan;char activity_identity[PAV_PROVIDER_BYTES+PAV_ID_BYTES+2];uint8_t activity_visual[8]; } Native;
+typedef struct { Plan activity_plan;char activity_identity[PAV_PROVIDER_BYTES+PAV_ID_BYTES+2];uint8_t activity_visual[8]; DisplayPreferences display; } Native;
 static Native storage,*s_native=&storage;
 static Layer background,context,window;
 static Layer *s_background_layer=&background,*s_context_layer=&context,*s_window_layer=&window;
@@ -80,7 +311,11 @@ static const PavCard *prv_primary_activity(void){return selected;}
 static int activity_top=86;
 static int prv_activity_top(void){return activity_top;}
 static WatchPose prv_full_pose(void){return selected?watch_pose_context(false):watch_pose_idle();}
-static WatchPose prv_current_pose(void){return watch_pose_at_height(s_pose,unobstructed);}
+static unsigned pose_fittings;
+static int prv_pose_height(void){return unobstructed;}
+static WatchPose prv_pose_at_height(int height){return watch_pose_at_height(s_pose,height);}
+static WatchPose prv_fit_pose(WatchPose pose,int height){(void)height;++pose_fittings;return pose;}
+static WatchPose prv_unfitted_pose(void){return prv_pose_at_height(prv_pose_height());}
 static GRect layer_get_unobstructed_bounds(Layer *layer){(void)layer;return GRect(0,0,200,unobstructed);}
 static void layer_mark_dirty(Layer *layer){if(layer==&background)++dirty_background;else if(layer==&context)++dirty_context;}
 static void layer_set_frame(Layer *layer,GRect rect){(void)layer;frame_y=rect.origin.y;frame_height=rect.size.h;++geometry;}
@@ -92,7 +327,7 @@ static void prv_clear_media_motion(void){}
 static void prv_end_media_slide(void){}
 static void prv_media_replaced(const PavCard *card){(void)card;}
 static void prv_activity_clock_schedule(void){++scheduled;}
-static void prv_schedule_context_expiry(void){++prunes;}
+static void prv_schedule_context_expiry(bool rebase){(void)rebase;++prunes;}
 static void prv_apply_colors(void){}
 static int s_activities;
 static void pav_state_prune(int *state,uint32_t at){(void)state;(void)at;++prunes;}
@@ -126,7 +361,10 @@ int main(void){
   assert(s_app_focused&&!s_layout_active&&!s_slide_active);
   assert(dirty_context&&dirty_background&&geometry&&prunes==2);
   assert(s_time_buffer[0]&&s_numeric_date_buffer[0]);
+  const unsigned before_fit=pose_fittings;
   prv_draw_context(&context,NULL);assert(reports==1&&s_native->activity_plan.cache.drawn);
+  assert(pose_fittings==before_fit); /* Presentation/draw routing do not fit readings. */
+  prv_sync_layers();assert(pose_fittings==before_fit); /* Stable full-height clip. */
   s_native->activity_plan.layout.top=activity_top;
   s_native->activity_plan.cache=(ActivityPlanCache){selected,locale,(uint32_t)now,(uint32_t)now+300,true,true,false,true};
   reset_counts();now+=60;prv_update_clock();assert(dirty_background==1&&!dirty_context&&!geometry);
@@ -146,9 +384,18 @@ int main(void){
   prv_draw_context(&context,NULL);assert(!s_native->activity_plan.cache.drawn);
   millis=incoming+115;prv_motion_frame(NULL);assert(s_slide_amount>0&&s_slide_amount<1);
   prv_apply_unobstructed_layout();assert(s_slide_started==incoming);
-  millis=incoming+231;prv_motion_frame(NULL);assert(!s_slide_active&&s_slide_amount==1);
+  reset_counts();millis=incoming+231;prv_motion_frame(NULL);
+  assert(!s_slide_active&&s_slide_amount==1);
+  assert(dirty_context==1&&!dirty_background&&!geometry&&scheduled==1);
+  prv_draw_context(&context,NULL);assert(stable_reports==1);
   strcpy(card.id,"replacement");prv_apply_unobstructed_layout();assert(s_slide_active);
   millis=s_slide_started+231;prv_motion_frame(NULL);
+  // If item motion outlives layout motion, the upper layer must still
+  // paint the exact layout endpoint, not leave the previous moving frame.
+  millis+=260;s_layout_started=millis-250;s_slide_started=millis-50;
+  s_layout_active=s_slide_active=true;reset_counts();prv_motion_frame(NULL);
+  assert(!s_layout_active&&s_slide_active&&dirty_background==1&&dirty_context==1);
+  prv_cancel_motion();
   /* Idle/activity transitions interpolate the complete pose over250ms. */
   selected=NULL;prv_apply_unobstructed_layout();millis=s_layout_started+250;prv_motion_frame(NULL);
   assert(s_pose.context==0);selected=&card;millis+=10;reset_counts();prv_apply_unobstructed_layout();
@@ -164,9 +411,9 @@ int main(void){
   /* Native Peek follows actual height, without an independent timer/replay. */
   unobstructed=220;prv_apply_unobstructed_layout();
   assert(!s_layout_active&&!s_slide_active&&!s_motion_timer);
-  const WatchPose peek_part=prv_current_pose();assert(peek_part.peek>0&&peek_part.peek<1);
+  const WatchPose peek_part=prv_unfitted_pose();assert(peek_part.peek>0&&peek_part.peek<1);
   prv_draw_context(&context,NULL);assert(!s_native->activity_plan.cache.drawn);
-  unobstructed=171;assert(prv_current_pose().peek==1);
+  unobstructed=171;assert(prv_unfitted_pose().peek==1);
   unobstructed=228;prv_apply_unobstructed_layout();assert(!s_slide_active&&!s_layout_active);
   /* Expired content disappears immediately even while header returns idle. */
   selected=NULL;prv_context_expired(NULL);assert(!s_slide_active&&s_pose_target.context==0);
@@ -188,9 +435,66 @@ int main(void){
             subprocess.run([str(output)], check=True)
 
 
+    def test_public_reading_replay_and_visible_battery_threshold(self):
+        source = (ROOT / 'src/c/dynamic.c').read_text()
+        bodies = '\n'.join(callback(source, name) for name in (
+            'prv_storage_write', 'prv_plain_reading_replay', 'prv_watch_battery_warning', 'prv_battery_changed'))
+        harness = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+#include <time.h>
+typedef struct {time_t good_through;} Slot;
+typedef struct {uint8_t charge_percent;bool is_charging;} BatteryChargeState;
+static struct {struct {Slot slots[2];} complications;bool was_fresh[2];
+  uint8_t complication_packet[5];size_t complication_packet_length;} s_core;
+static bool s_plain_live_readings,s_show_status=true,s_reading_cache_write_failed;
+static int storage_result;
+static int persist_write_data(uint32_t key,const void *bytes,size_t length){(void)key;(void)bytes;(void)length;return storage_result;}
+static int marker;static int *s_background_layer=&marker;
+static BatteryChargeState s_battery={100,false};
+static unsigned paints;
+static void prv_dirty(int *layer){assert(layer==s_background_layer);++paints;}
+static bool complication_is_fresh(const Slot *slot,time_t now){return now<slot->good_through;}
+''' + bodies + r'''
+int main(void){
+  uint8_t packet[]={4,0,5,0,7};
+  storage_result=4;assert(prv_storage_write(NULL,84,packet,sizeof(packet))==4&&s_reading_cache_write_failed);
+  s_reading_cache_write_failed=false;storage_result=5;
+  assert(prv_storage_write(NULL,84,packet,sizeof(packet))==5&&!s_reading_cache_write_failed);
+  s_core.complication_packet_length=sizeof(packet);
+  memcpy(s_core.complication_packet,packet,sizeof(packet));
+  s_core.complications.slots[0].good_through=100;s_core.was_fresh[0]=true;
+  assert(!prv_plain_reading_replay(packet,sizeof(packet),99)); /* restored cache */
+  s_plain_live_readings=true;
+  assert(prv_plain_reading_replay(packet,sizeof(packet),99));
+  assert(!prv_plain_reading_replay(packet,sizeof(packet),100)); /* expiry */
+  assert(!prv_plain_reading_replay(NULL,sizeof(packet),99));
+  assert(!prv_plain_reading_replay(packet,sizeof(packet)-1,99));
+  packet[4]^=1;assert(!prv_plain_reading_replay(packet,sizeof(packet),99));
+  prv_battery_changed((BatteryChargeState){80,false});
+  prv_battery_changed((BatteryChargeState){20,false});assert(!paints);
+  prv_battery_changed((BatteryChargeState){10,false});assert(paints==1);
+  prv_battery_changed((BatteryChargeState){9,false});assert(paints==1);
+  prv_battery_changed((BatteryChargeState){9,true});assert(paints==2);
+  s_show_status=false;prv_battery_changed((BatteryChargeState){9,false});
+  assert(paints==2&&prv_watch_battery_warning(s_battery));
+  return 0;
+}
+'''
+        with tempfile.TemporaryDirectory(prefix='watchface-replay-') as tmp:
+            path = Path(tmp) / 'replay.c'
+            path.write_text(harness)
+            output = Path(tmp) / 'replay'
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Wextra', '-Werror',
+                            str(path), '-o', str(output)], check=True)
+            subprocess.run([str(output)], check=True)
+
+
     def test_actual_presentation_gate_never_exports_a_yielded_secondary(self):
         source = (ROOT / 'src/c/dynamic.c').read_text()
-        body = callback(source, 'prv_note_presentation')
+        body = callback(source, 'prv_suspend_presentation') + '\n' + callback(source, 'prv_note_presentation')
         harness = r'''
 #include <assert.h>
 #include <time.h>
@@ -204,13 +508,15 @@ static Native store,*s_native=&store;
 static struct {struct {PavCard items[2];uint32_t view_sequence;}snapshot;}s_activities;
 static struct {uint32_t token;}s_session={7};
 static AppTimer timer,*s_presentation_timer;
+static bool s_phone_connected=true,s_transport_ready=true;
+static unsigned scheduled,cancelled;
 static uint8_t sent[ACTIVITY_NAV_BYTES];
 static unsigned sends;
 static const PavDatum *activity_compact_datum(const PavCard *card){return &card->main;}
-static void app_timer_cancel(AppTimer *value){assert(value==&timer);}
+static void app_timer_cancel(AppTimer *value){assert(value==&timer);++cancelled;}
 static void prv_presentation_refresh(void *context){(void)context;}
 static AppTimer *app_timer_register(unsigned delay,void(*callback)(void *),void *context){
- assert(delay==30000&&callback==prv_presentation_refresh&&!context);return &timer;
+ assert(delay==30000&&callback==prv_presentation_refresh&&!context);++scheduled;return &timer;
 }
 static void prv_send_presentation(void){++sends;activity_navigation_encode(&store.navigation,sent);}
 ''' + body + r'''
@@ -233,6 +539,16 @@ int main(void){
  store.activity_plan.layout.secondary=false;
  prv_note_presentation(&s_activities.snapshot.items[0],true);
  assert(sends==3&&sent[2]==ACTIVITY_NAV_ABSENT&&store.navigation.expires_at==now+90);
+ const unsigned old_scheduled=scheduled,old_cancelled=cancelled;
+ assert(s_presentation_timer);
+ s_phone_connected=false;
+ for(unsigned i=0;i<60;++i)prv_note_presentation(&s_activities.snapshot.items[0],true);
+ assert(sends==3&&scheduled==old_scheduled&&cancelled==old_cancelled+1);
+ assert(!s_presentation_timer&&!store.navigation.pending);
+ s_phone_connected=true;s_transport_ready=false;
+ prv_note_presentation(&s_activities.snapshot.items[0],true);
+ assert(scheduled==old_scheduled&&sends==3);
+ s_transport_ready=true;
  prv_note_presentation(&s_activities.snapshot.items[0],false);
  assert(sends==4&&sent[1]==ACTIVITY_NAV_ABSENT&&sent[2]==ACTIVITY_NAV_ABSENT);
  assert(!s_presentation_timer);

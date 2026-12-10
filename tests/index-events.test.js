@@ -28,7 +28,7 @@ function fixture(settings = {}, locales = {}) {
   const activityProviders=[];
   const deferred=[];
   const contextRefreshes=[], connections=[],activityRefreshes=[],activityConnections=[];
-  const imports=[],storageReads={};
+  const imports=[],storageReads={},storageWrites={};
   const handlers = {}, deliveries = [], clockQueries = [], urls = [], timers = [], activitySourceRequests=[];
   const status = {available:true,configured:0,ready:0,error:'',slots:[]};
   const contextStatus = {available:true,ready:false,error:''};
@@ -73,6 +73,7 @@ function fixture(settings = {}, locales = {}) {
           options=received;
           return {refresh:()=>refreshed++,configure:()=>configured++,status:()=>status};
         },
+        wire: shared.wire,
         createMessageQueue: shared.createMessageQueue
       };
       if (name === 'pebble-activities/host') return {
@@ -103,12 +104,12 @@ function fixture(settings = {}, locales = {}) {
     },
     navigator:{language:locales.phone || 'en-US'},
     localStorage:{getItem:key=>{storageReads[key]=(storageReads[key]||0)+1;return key==='clay-settings'?saved:storage[key] || null;},
-      setItem:(key,value)=>{if(locales.failPreferencesWrite&&key==='dynamic-activity-preferences-v1')throw Error('Storage failed');if(key==='clay-settings')saved=value;else storage[key]=value;}},
+      setItem:(key,value)=>{storageWrites[key]=(storageWrites[key]||0)+1;if(locales.failSystemClockWrite&&key==='dynamic-system-clock-v1')throw Error('Storage failed');if(locales.failPreferencesWrite&&key==='dynamic-activity-preferences-v1')throw Error('Storage failed');if(key==='clay-settings')saved=value;else storage[key]=value;}},
     setTimeout:(fn,delay)=>{const id=++timerId;timers.push({fn,delay,id});return id;},
     clearTimeout:id=>{const at=timers.findIndex(timer=>timer.id===id);if(at>=0)timers.splice(at,1);},
     console:{log:()=>{}}
   });
-  return {imports,storageReads,handlers,deliveries,clockQueries,urls,status,contextStatus,get clay(){return clay;},options,contextOptions,activityOptions,activitySourceRequests,timers,contextRefreshes,connections,activityRefreshes,activityConnections,activityConfigured:()=>activityConfigured,
+  return {imports,storageReads,storageWrites,handlers,deliveries,clockQueries,urls,status,contextStatus,get clay(){return clay;},options,contextOptions,activityOptions,activitySourceRequests,timers,contextRefreshes,connections,activityRefreshes,activityConnections,activityConfigured:()=>activityConfigured,
     refreshes:()=>refreshed,configured:()=>configured,settings:()=>JSON.parse(saved),
     contextConfigured:()=>contextConfigured,storage,activityProviders,activityReprojects:()=>activityReprojects,
     setMusic:card=>{musicActivity=card;},
@@ -185,6 +186,35 @@ test('late bootstrap transport failure cannot recreate a retry after native conf
   f.deferred.shift().error({code:'DISCONNECTED'});
   assert.equal(f.timers.length,0);
   assert.equal(f.deliveries.length,1);
+});
+
+test('empty context chatter only transmits the first ACKed frame in a baseline',()=>{
+  const f=fixture(),token=91,wire=shared.wire;
+  const ordinary={[keys.CONTEXT_DATA]:wire.packComplications([],1),
+    [keys.CONTEXT_STATE]:[token,0,0,0,0,0,0,0,0,0,0,0,0]};
+  f.handlers.appmessage({payload:{REQUEST_CONTEXT:token}});
+  let acks=0;
+  for(let i=0;i<60;i++)f.contextOptions.send(ordinary,()=>acks++);
+  assert.equal(acks,60);assert.equal(f.deliveries.length,1);
+  const marked={...ordinary,[keys.REQUEST_CONTEXT]:token};
+  f.contextOptions.send(marked);f.contextOptions.send(ordinary);f.contextOptions.send(ordinary);
+  assert.equal(f.deliveries.length,3,'marked baseline and its following clear still send');
+  const content={...ordinary,[keys.CONTEXT_DATA]:wire.packComplications([
+    {status:2,text:'Synthetic',confirmedAt:100,validUntil:200}],101)};
+  f.contextOptions.send(content);f.contextOptions.send(ordinary);f.contextOptions.send(ordinary);
+  assert.equal(f.deliveries.length,5,'content and first withdrawal still send');
+  const notification={...ordinary,[keys.CONTEXT_STATE]:[token,0,0,0,1,0,0,0,0,200,0,0,0]};
+  f.contextOptions.send(notification);f.contextOptions.send(notification);
+  assert.equal(f.deliveries.length,7,'effect sidecars never coalesce after ACK');
+  f.handlers.appmessage({payload:{REQUEST_CONTEXT:token}});
+  f.hold(true);f.contextOptions.send(ordinary);
+  f.handlers.appmessage({payload:{REQUEST_CONTEXT:token}});
+  f.hold(false);f.deferred.shift().ok();f.contextOptions.send(ordinary);
+  assert.equal(f.deliveries.length,9,'late previous-generation ACK cannot suppress a new frame');
+  f.handlers.appmessage({payload:{REQUEST_CONTEXT:1}});
+  f.fail(true);let failed=0;f.contextOptions.send(ordinary,()=>assert.fail('should fail'),()=>failed++);
+  f.fail(false);f.contextOptions.send(ordinary);
+  assert.equal(failed,1);assert.equal(f.deliveries.length,11,'recovery does not assume a failed frame reached the watch');
 });
 
 test('the coordinator receives saved clock preference and active-watch language',()=>{
@@ -446,7 +476,7 @@ test('new appearance keys extend the original wire contract without renumbering 
     'SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APPS','SHOW_STATUS','PANEL_TRANSITIONS'];
   assert.deepEqual(packageInfo.pebble.messageKeys.slice(0,31),legacy);
   assert.deepEqual(packageInfo.pebble.messageKeys.slice(59),[
-    'FONT_WATCHFACE','FONT_CLOCK','FONT_DATE','FONT_READINGS','FONT_ACTIVITIES','FONT_DATA','FONT_RESULT'
+    'FONT_WATCHFACE','FONT_CLOCK','FONT_DATE','FONT_READINGS','FONT_ACTIVITIES','FONT_DATA','FONT_RESULT','DATE_FORMAT'
   ]);
   assert.equal(keys.NIGHT_LOWER_TEXT_COLOR,10058);
   assert.equal(keys.ACCENT_COLOR,10031);
@@ -615,6 +645,23 @@ test('native system-format replies are cached independently of an explicit clock
   f.handlers.appmessage({payload:{[keys.CLOCK_FORMAT]:24}});f.handlers.showConfiguration();
   assert.equal(metadataItem(f,'dynamic-preview-assets').systemFormat,24);
   assert.deepEqual(f.settings(),{CLOCK_FORMAT:24});
+});
+test('repeated native system-format replies avoid writes but a failed change can retry',()=>{
+  const key='dynamic-system-clock-v1';
+  const options={storage:{[key]:'24'}};
+  const f=fixture({CLOCK_FORMAT:24},options);
+  const receive=value=>f.handlers.appmessage({payload:{[keys.CLOCK_FORMAT]:value}});
+  for(let i=0;i<100;i++)receive(24);
+  assert.equal(f.storageWrites[key]||0,0,'unchanged persisted format requires no writes');
+  options.failSystemClockWrite=true;receive(12);
+  assert.equal(f.storageWrites[key],1);assert.equal(f.storage[key],'24');
+  options.failSystemClockWrite=false;receive(12);
+  assert.equal(f.storageWrites[key],2);assert.equal(f.storage[key],'12');
+  for(let i=0;i<100;i++)receive(12);
+  assert.equal(f.storageWrites[key],2,'successful write is not replayed');
+  receive(24);
+  assert.equal(f.storageWrites[key],3);assert.equal(f.storage[key],'24');
+  assert.equal(f.options.getSettings().clockFormat,24,'no write to the watchface override');
 });
 test('unknown system-format remains explicit metadata instead of inventing a watch preference',()=>{
   const f=fixture({CLOCK_FORMAT:0});f.handlers.showConfiguration();
@@ -871,6 +918,37 @@ test('presented status confirms destination-only navigation metadata for the exa
   f.activityOptions.onView({session:7,sequence:6,cards:[]});assert.equal(f.storage[nav.KEY]||'', '');
 });
 
+
+test('activity presentation receipts bypass only confirmed display settings reads',()=>{
+  const f=fixture({TEXT_COLOR:123}),key=displayState.key;
+  const now=Math.floor(Date.now()/1000),nav=require('../src/common/activity-navigation');
+  f.handlers.ready();
+  const packet=nativeMessages(f).at(-1);
+  assert.ok(packet);
+  f.activityOptions.onView({session:7,sequence:5,cards:[{validUntil:now+300,openApp:{watchAppUuid:TIMER}}]});
+  const heartbeat=(sequence,extra={})=>{
+    const bytes=Buffer.alloc(24);bytes[0]=1;bytes[1]=0;bytes[2]=255;
+    bytes.writeUInt32LE(7,4);bytes.writeUInt32LE(5,8);bytes.writeUInt32LE(sequence,12);
+    bytes.writeUInt32LE(now,16);bytes.writeUInt32LE(now+300,20);
+    f.handlers.appmessage({payload:{[keys.ACTIVITY_PRESENTED]:Array.from(bytes),...extra}});
+  };
+  const readings=()=>[f.storageReads['clay-settings']||0,f.storageReads[key]||0];
+  const pending=readings();
+  heartbeat(1);
+  assert.ok(readings().every((n,i)=>n>pending[i]),'pending handover can still reconcile');
+  nativeReceipt(f,packet);
+  const settled=readings();
+  for(let i=2;i<=121;i++)heartbeat(i);
+  assert.deepEqual(readings(),settled,'120 presentation receipts do not reread display settings');
+  const hint=JSON.parse(f.storage[nav.KEY]);
+  assert.equal(hint.primary.watchAppUuid,TIMER,'navigation receipt still processed');
+  heartbeat(122,{[keys.REQUEST_COMPLICATIONS]:1});
+  assert.ok(readings().every((n,i)=>n>settled[i]),'mixed packets still reconcile');
+  f.handlers.webviewclosed({response:JSON.stringify({TEXT_COLOR:456})});
+  const changed=readings();
+  heartbeat(123);
+  assert.ok(readings().every((n,i)=>n>changed[i]),'new settings cancel the fast path until confirmed');
+});
 
 test('normal activity work defers settings UI and reuses saved preferences',()=>{
   const f=fixture({SHOW_MUSIC:true});f.handlers.ready();

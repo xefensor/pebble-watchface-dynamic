@@ -228,10 +228,14 @@ async function run(name,options,check){
    check(document.activeElement===next&&next.getAttribute('aria-selected')==='true','Arrow selects and focuses the next editor tab');
    check(visible(document.getElementById(next.getAttribute('aria-controls'))),'Editor tab names its visible panel');
    await open('layout');await choose('READING_LAYOUT',1);
+   check(visible(setting('DATE_FORMAT')),'Date format is in the existing Layout tab');
+   const originalDate=$('#dynamic-preview-canvas').toDataURL();
+   await choose('DATE_FORMAT',1);
+   check($('#dynamic-preview-canvas').toDataURL()!==originalDate,'Month-first redraws the date preview');
    await open('colours');check(visible(setting('BACKGROUND_COLOR'))&&!visible(setting('NIGHT_BACKGROUND_COLOR')),'Only day palette');
    await testHelpers().palette('night');check(!visible(setting('BACKGROUND_COLOR'))&&visible(setting('NIGHT_BACKGROUND_COLOR')),'Only night palette');
    $('[data-preset="light"]').click();await new Promise(resolve=>setTimeout(resolve,100));
-   await save();check(__saved.settings.READING_LAYOUT===1,'Cross-category layout saved');check(__saved.settings.NIGHT_BACKGROUND_COLOR===0xffffff,'Night preset saved');check(__saved.settings.MANUAL_APPEARANCE===0&&__saved.settings.APPEARANCE_MODE===2,'Editing palette must not switch appearance');
+   await save();check(__saved.settings.DATE_FORMAT===1,'Month-first saves through the normal editor');check(__saved.settings.READING_LAYOUT===1,'Cross-category layout saved');check(__saved.settings.NIGHT_BACKGROUND_COLOR===0xffffff,'Night preset saved');check(__saved.settings.MANUAL_APPEARANCE===0&&__saved.settings.APPEARANCE_MODE===2,'Editing palette must not switch appearance');
    return {fontEditor:true,keyboardTabs:true,save:true,paletteIsolation:true};
   }.toString()+')()');
   await screenshot('colours');

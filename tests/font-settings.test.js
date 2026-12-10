@@ -128,3 +128,24 @@ test('a whole-watchface font is sent only when a role inherits it', () => {
   assert.equal(sent.length,1);
   assert.equal(controller.status().delivery.error,'watch_font_missing');
 });
+
+test('v4 adds date after the five released font roles and preserves older assignment', () => {
+  const local=storage(), sent=[];
+  const old={...state.read(local),FONT_WATCHFACE:1,FONT_CLOCK:2,FONT_DATE:1};
+  const v3=display.values(old);
+  assert.equal(display.encode(v3,5,0,true,true).length,112);
+  assert.deepEqual(display.decode(display.encode(v3,5,0,true,true)).values.slice(21),[1,2,1,0,0]);
+  assert.equal(state.save(local,{...old,DATE_FORMAT:1}).ok,true);
+  const c=create({storage:local,send(data){sent.push(data);},later(){return 1;},cancel(){}});
+  c.receive(display.encode(v3,5,0,true,true));
+  assert.equal(sent.length,0);
+  c.receive(display.encode(v3,5,0,true,true,true));
+  assert.equal(sent.length,1);
+  assert.deepEqual(sent[0].DISPLAY_PREFERENCES.slice(0,4),[4,27,0,0]);
+  const decoded=display.decode(sent[0].DISPLAY_PREFERENCES);
+  assert.equal(decoded.values[26],1);
+  assert.deepEqual(decoded.values.slice(21,26),[1,2,1,0,0]);
+  assert.equal(c.receive(sent[0].DISPLAY_PREFERENCES),true);
+  assert.equal(c.status().delivery.applied,true);
+  assert.equal(state.read(local).DATE_FORMAT,1);
+});

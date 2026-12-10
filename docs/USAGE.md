@@ -80,6 +80,8 @@ action arguments or history. Source reads cannot renew the record; expired data
 is removed on access. See [privacy](../PRIVACY.md) and
 [validation](../docs/VALIDATION.md) for the scope of current checks.
 
+In **Layout → Date format**, choose month–day (12/31) for US order. Day–month (31.12.) is the default.
+
 ## Layout
 
 ![Idle watchface](../docs/images/normal.png)
