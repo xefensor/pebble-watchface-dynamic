@@ -137,7 +137,13 @@ static inline const char *reading_caption(const ComplicationSlot *slot,unsigned 
       (*qualifier&&reading_same_label(context,qualifier))||
       (kind==COMPLICATION_SEMANTIC_TEMPERATURE&&reading_same_label(context,"temperature"))||
       (detail==COMPLICATION_DETAIL_FEELS_LIKE&&reading_same_label(context,"feels like"))||
-      (kind==COMPLICATION_SEMANTIC_PRECIPITATION&&reading_same_label(context,"precipitation"))||
+      (kind==COMPLICATION_SEMANTIC_PRECIPITATION&&
+        (reading_same_label(context,"precipitation") ||
+         (slot->source_kind==COMPLICATION_SOURCE_WEATHER&&
+          (reading_same_label(context,"chance of rain") || reading_same_label(context,"rain chance") ||
+           reading_same_label(context,"chance of precipitation") ||
+           reading_same_label(context,"precipitation probability") ||
+           reading_same_label(context,"pravděpodobnost srážek")))))||
       (kind==COMPLICATION_SEMANTIC_BATTERY&&(reading_same_label(context,"battery level")||
         (slot->source_kind==COMPLICATION_SOURCE_PHONE&&
          reading_same_label(context,language->details[COMPLICATION_DETAIL_PHONE_BATTERY])))))context="";
@@ -218,4 +224,19 @@ static inline uint8_t reading_accent_ink(uint8_t accent,uint8_t background,uint8
   if(reading_color_contrasts(accent,background,2000))return accent;
   if(reading_color_contrasts(foreground,background,2000))return foreground;
   return reading_contrast_ink(background);
+}
+/* Split panels can put the same accent over very different backgrounds.
+ * Adjust its painted tone, not the saved choice, when it would be faint. */
+static inline uint8_t reading_panel_accent_ink(uint8_t accent,uint8_t background) {
+  if(reading_color_contrasts(accent,background,3000))return accent;
+  const uint8_t endpoint=reading_contrast_ink(background);
+  for(unsigned amount=1;amount<3;++amount) {
+    uint8_t value=0xc0;
+    for(unsigned shift=0;shift<=4;shift+=2) {
+      const unsigned from=(accent>>shift)&3,to=(endpoint>>shift)&3;
+      value|=((from*(3-amount)+to*amount+1)/3)<<shift;
+    }
+    if(reading_color_contrasts(value,background,3000))return value;
+  }
+  return endpoint;
 }

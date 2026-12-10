@@ -1,16 +1,17 @@
 # Dynamic: current UI
 
-This is the current UI contract for published Dynamic **1.0.2**, on Time 2 and
-Round 2. The [usage guide](USAGE.md) describes current phone categories and setup.
+This is the UI contract for the Dynamic development candidate on Time 2 and
+Round 2. The [usage guide](USAGE.md) describes phone categories and setup.
+Published builds keep the UI and evidence from their own release snapshots.
 Historical captures retain their actual versions and renderer-reuse proof; the
 [earlier contract](https://github.com/xefensor/pebble-watchface-dynamic/blob/2254f08ac3a574df11ccb23ea6e3337e53bbe3b2/docs/UI.md) remains in its original source snapshot.
 
-Readable Roboto Condensed utility roles and dominant Fredoka values are the accepted main UI. Compact numeric date and Idle/Peek weekday/date remain. Two readings keep their positions; the primary block is bottom-aligned above its footer, with the secondary above it. Structured values/units and Paused/pace/street precede optional identity. A hidden secondary must not escape through the navigation source. Animated layouts, Peek response and genuine item transitions are part of Dynamic's design. Dynamic has no physical action rail.
+Readable Roboto Condensed utility roles and dominant Fredoka values are the accepted main UI. The idle clock keeps its established glyph size. The date leads the clock in Idle and Peek, and moves beside the clock as a compact numeric date during activities. The short active header gives the reading dock and two activities more room. The optional secondary activity sits below the primary value and its own details, using a smaller symbol and keeping an essential value before optional identity. A hidden secondary must not escape through the navigation source. Animated layouts, Peek response and genuine item transitions are part of Dynamic's design. Dynamic has no physical action rail.
 
 Dynamic has an independent Text Size choice: Follow Pebble, Small, Medium or
 Large. Follow Pebble reads the system size on launch; manual choices use the same
-profiles. All apply only to supporting Roboto typography. Medium retains the established roles; the main Fredoka clock
-keeps its original numerals, sizes, position, proportions and rasterization.
+profiles. They apply to supporting text roles. Medium retains the established
+sizes. The default Fredoka clock keeps its original shaping and layout.
 
 | Effective size | Date | Text body | Roboto labels, captions and units | Music artist |
 | --- | --- | --- | --- | --- |
@@ -38,8 +39,9 @@ The complete source glyph repertoire and visible missing-glyph fallback remain.
 ## Complication layout
 
 Columns and Stacked rows present the selected global Pebble reading pair.
-**Four when idle** adds the next pair in a compact idle grid, then retains the
-selected pair for activities and Timeline Peek. Optional explicit shake switching
+**Four when idle** adds the next pair in a compact idle grid. Both expanded
+arrangements fold into the selected two columns for activities and Timeline
+Peek, giving the primary activity more vertical space. Optional explicit shake switching
 can select slots 1–2, 3–4 or 5. The default subscription scope is two; the idle
 grid requests four and shake switching requests five. Each reading combines a
 source symbol and its value/unit in one group.
@@ -48,7 +50,8 @@ meaningful captions use the effective secondary Roboto role. Clock/date geometry
 activity composition remain independent of this reading layout.
 
 Ordinary temperature and rain captions are omitted when their symbols and units
-already identify the reading. Feels-like, high/low, forecast, custom labels and
+already identify the reading, including generic “Chance of rain” boilerplate.
+Feels-like, high/low, forecast, custom labels and
 needed public source names remain. Rain and humidity have different symbols.
 The phone adapter passes public source context through the existing label field;
 music and notification identity retain their transient privacy boundary.
@@ -60,20 +63,35 @@ when needed to fit the complete percentage and symbol. A meaningful caption keep
 silently cutting digits or reducing them to tiny text. Free text starts at its
 beginning and can use bounded wrapping/ellipsis. Images preserve aspect ratio.
 
-Complication icons use the active, contrast-aware accent colour. Numbers and
-units keep the foreground colour, and provider images retain their source palette.
-Complications have no progress underlines. Ordinary single-line readings let the
-activity area start20px higher; qualifiers, second-line units and other reading
-shapes retain their space. Loading, unavailable and expired states clear the old
+Complication icons use the active, contrast-aware accent colour. In split mode,
+the painted accent is adjusted independently for each surface when needed
+for 3:1 contrast, without changing either saved palette. Numbers and units
+keep the foreground colour, and provider images retain their source palette.
+Complications have no progress underlines. The top rail marks the dock only
+when the measured clock and first reading leave room; absent readings have no
+rail. The active layout closes the dock with a bottom rail above the primary,
+whether one or two activities fit. The line uses the existing clear gutter. When shake switching has more than one configured
+page, the cap’s center mark shows the available pages instead: the wider
+mark is the selected pair. No mark is added outside the existing reading cap.
+The secondary row sits lower with its own short separator, leaving the primary type intact.
+The base point of the clock does not change just to place the rail.
+Four when idle uses a shallower header to preserve two reading rows. The
+activity stage follows measured reading ink, not an empty caption row. A
+secondary shelf is anchored below the primary; long primary detail can still
+displace it. Round 2 uses the wider chord for the primary footer when a
+secondary shelf lifts it away from the bottom. The optional rain line sits
+beneath the dock in Idle.
+Qualifiers, second-line units and other reading shapes retain their space.
+Loading, unavailable and expired states clear the old
 value, retaining only permitted identity. Unconfigured positions stay empty; the
 other reading does not move into their place.
 
 Clock and reading groups animate between idle and activity layouts with bounded,
 monotonic Pebble timing. Native Peek follows the available height rather than
 snapping to another layout. Reading groups derive second-line leading from their
-actual text metrics and move upward when the unobstructed area requires it. The
-clock keeps its existing Peek endpoint and motion. The complete date moves/fades out before the clock
-crosses its row, then the target date enters; measured ink bounds prevent overlap.
+actual text metrics and move upward when the unobstructed area requires it.
+The date only enters the active side slot once it clears the clock, and both
+sets of ink are considered before starting the lower colour palette.
 Genuine source/run or media-item replacements retain an incoming transition.
 Ordinary ticks and repeated data do not replay it. Expiry/privacy still clear
 immediately, and covered views do not schedule decorative work.
@@ -98,18 +116,26 @@ Preserve UUID, appended message-key numbering, ACT3 source/run identity, observa
 
 ## Phone categories and per-face display settings
 
-Layout & complications, Colours, Activities, and More & help share one mounted
-draft and Save/Discard bar. Category navigation preserves edits and focus context.
+Fonts, Colours, Layout and Activities are direct tabs above the watch
+preview. Help & status remains separate. Layout puts readings, clock and
+display controls into three clearly named groups. Each tab shares one draft
+and Save/Discard bar. The Activities tab remembers its own sample scene,
+so returning to the editor restores the previously selected watch preview.
+The offline editor embeds fresh native examples for both watch shapes. Preview
+scenes still indicate when custom fonts and layouts are approximated. The idle
+preview reflects the optional hourly rain strip. Category navigation
+preserves edits and focus context.
 Activities uses an explicit Reorder/Done mode; the current usage guide shows the
 actual controls. Save confirms phone persistence separately from watch application.
 
 
-The phone page retains both Day and Night palettes independently. Appearance
-selects Day palette, Night palette or Follow Quiet Time. Palette editing is a
-separate choice and never switches the active appearance. Quiet Time selects
-Night only while Quiet Time is active. Switching modes never overwrites either
-palette. Background, text and accent editors always belong to the selected
-palette; its detail editors appear only with split background enabled.
+The Colours tab shows the saved watch appearance rule. Change offers Always Day,
+Always Night and Follow Quiet Time. A pending change stays labelled until the
+phone confirms the save. Follow Quiet Time uses Day normally and Night during
+Quiet Time. Day and Night buttons open the corresponding palette for editing
+and preview. Light and Dark are presets for the selected palette.
+Background, text and accent editors belong to the selected palette. Its detail
+editors appear when split background is enabled.
 The previous Quiet Time toggle migrates to Follow Quiet Time; other existing
 palettes migrate to Manual Light without changing their RGB values.
 
@@ -117,14 +143,45 @@ The pinned SDK has no supported system appearance API. An existing Follow Pebble
 Appearance choice stays saved and uses the last Manual Light/Dark fallback. Its
 legacy option is disabled for new selection; the page explains the limit. An
 unrelated Save retains it until the user explicitly chooses another mode.
-Global watch settings and Dynamic's main Fredoka clock remain independent.
+The font choices belong to Dynamic’s watchface settings.
 The page distinguishes a verified phone save from Applied on watch. A complete
 native snapshot, persisted and read back with the exact revision, confirms the
 latter. Transport ACKs and previous revisions do not. A phone-only save remains
 pending across reopening; Retry and reconnect use the same transport queue.
 Polling preserves unsaved drafts and never starts activity/source work.
 
+### Fonts
+
+The Fonts tab offers Dynamic Default and Pebble OS presets above the
+whole-watchface font, specimen and optional role overrides. Pebble OS uses
+square Pebble-inspired numerals using the original Dynamic ink bounds and
+full-size Roboto Condensed supporting text. The individual native font
+choices remain available. Presets update the existing font draft, leave other settings and
+saved imports alone, and apply through the usual Save flow. Selecting a role
+opens its picker.
+Choosing a font updates the preview and leaves the list open to try another font.
+An activity font previews a music title and artist. Dynamic Default uses the
+original Fredoka clock and numeric values with Roboto Condensed supporting
+text. Reset fonts clears the whole selection and its overrides. Pebble Bitham
+and LECO are available for the clock, and Pebble Gothic is available throughout.
+Stock fonts use the sizes supplied by the firmware.
+
+Browse Google Fonts or import a TrueType or OpenType file up to 4 MiB in the phone settings.
+The phone keeps reusable font imports. Save sends only the font packages
+used by the four roles and the watch keeps one copy per font. If every role
+has an override, the whole-watchface font can be reclaimed too. The last applied
+typography remains visible during transfer and works after an offline restart.
+Missing characters use a whole-watchface fallback when available, then Dynamic's
+default font for the affected role. The preview uses sample data and approximates
+system fonts. Its unchanged historical examples retain their original provenance.
+
 ## Native/phone verification
+
+The review examples can be refreshed without editing the frozen packs. From a
+local SDK setup, run `python3 scripts/capture-stage-matrix.py PLATFORM CANDIDATE
+OUTPUT "$XDG_DATA_HOME" --matrix` for Emery and Gabbro in separate output
+folders, then `python3 scripts/generate-stage-previews.py CANDIDATE EMERY_OUTPUT
+GABBRO_OUTPUT`. Regenerate the Clay page with `node scripts/generate-config.cjs`.
 
 The [native type checkpoint](native-type-checkpoint.md) records actual OS-size captures, locale lookup
 fixtures, clock-pixel comparisons and their verification limits. The
@@ -255,23 +312,27 @@ The same midpoint rule measures all visible reading ink in the idle grid.
 
 ## Phone settings navigation
 
-The overview links to Layout & complications, Colours, Activities and More & help.
-All four screens share one mounted Clay form, one draft and one Save/Discard bar.
-Back navigation retains scroll and disclosure state. Reload saved restores the
-current screen and reads confirmed settings; it intentionally replaces the draft.
-Save reveals and focuses an invalid field's category before reporting validity.
-Phone storage and native application receipts remain distinct in the shared bar.
+Dynamic opens on a shared watch preview above the Fonts, Colours and Layout tabs.
+The Fonts tab includes text size. Layout groups readings, time format, animations
+and status indicators. The Activities and Help & status rows open secondary screens.
+All screens edit one mounted Clay draft. Back returns to the previous editor tab.
+Reload saved restores the current screen with the confirmed settings.
+Save reveals and focuses invalid fields. Draft changes reveal Save and Discard.
+A verified phone save can still be pending on the watch. A compact status
+shows the delivery result and recovery actions when needed.
 
-Overview, Layout and Colours reuse one compact idle preview. Expand preview
-exposes synthetic scenarios, palette selection, shake pages only when enabled,
-and the watch selector only when WatchInfo is unavailable. On Colours the preview
-always follows the edited palette. Preview controls never change settings.
+The scene selector changes the preview independently of the draft.
+Preview options expose the sample palette, reading pages when shake is enabled,
+and a watch selector when WatchInfo is unavailable. On Colours the preview
+follows the edited palette. Phone disconnected previews the crossed-out Bluetooth
+badge on that palette. The watch shows the badge while it has lost its phone
+connection and clears it on reconnect. Turning off Status indicators also
+hides the badge in the preview. Choosing a clock, date or reading font shows idle.
 Day-only DYN1 import/export stays in its own disclosure and retains its format.
 
 Activity priority has a compact numbered list. Reorder exposes existing drag,
 keyboard and move-button controls. Notification controls appear together only
-when enabled. Setup guidance and snapshot connection diagnostics live in More &
-help; background status updates never navigate or steal focus.
+when enabled. Setup guidance and snapshot connection diagnostics live in Help & status. Background status updates preserve focus.
 
 `npm run check:settings-browser` runs the actual generated page in an installed
 Chromium with a simulated Pebble bridge. Reports and screenshots are written to

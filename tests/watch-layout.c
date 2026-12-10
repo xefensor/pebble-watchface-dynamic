@@ -34,16 +34,18 @@ int main(void) {
     assert(watch_context_visibility(active)==1&&watch_context_visibility(notice)==1);
     assert(watch_context_visibility(watch_pose_at_height(summary,171))==0);
     /* Readable value/label bands fit before the independent secondary row. */
-    assert(active.row_y==66&&active.row_y+active.label_y==100);
-    assert(idle.row_y==164&&idle.row_y+idle.label_y==208);
-    assert(peek.row_y==129&&peek.row_y+peek.label_y==163);
+    assert(active.row_y==70&&active.row_y+active.label_y==95);
+    assert(idle.row_y==170&&idle.row_y+idle.label_y==202);
+    assert(peek.row_y==132&&peek.row_y+peek.label_y==164);
     assert(active.number_size==28&&idle.number_size==40);
     assert(idle.label_y>=20);
-    /* Idle weekday accents fit; compact numeric date shares a clock row. */
-    assert(idle.date_y-25>=4&&active.date_y-19>=10);
-    assert(active.label_y>=31&&peek.label_y>=31);
-    assert(idle.clock_x==100 && idle.clock_y==110 && idle.context==0);
-    assert(active.clock_x==58 && active.context==1 && active.music==1);
+    /* Date sits beside the active clock on its own side of the header. */
+    assert(idle.date_y-25>=4&&active.date_y-17>=3);
+    assert(active.label_y>=24&&peek.label_y>=31);
+    assert(idle.clock_x==100 && idle.clock_y==125 && idle.context==0);
+    assert(active.clock_x<idle.clock_x&&active.date_x>idle.date_x);
+    assert(peek.clock_x==idle.clock_x);
+    assert(active.clock_size>=44&&active.context==1&&active.music==1);
     assert(notice.notice==1 && notice.row_y==active.row_y);
     for (int height=160;height<=228;++height) {
       WatchPose p=watch_pose_at_height(active,height);

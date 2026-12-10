@@ -57,7 +57,7 @@ npm run build
 npm run check:artifact
 ```
 
-The exact app-bundled dependencies are Core **0.6.1-dev.1**, Activities **0.4.5** and UI **0.1.3** in `vendor/`. These snapshots are separate from independently published library versions. Build outputs belong under ignored `build/`; published PBWs, archives and historical evidence remain frozen.
+The exact app-bundled dependencies are Core **0.6.1-dev.2**, Activities **0.4.6-dev.4** and UI **0.1.4-dev.3** in `vendor/`. These snapshots are separate from independently published library versions. Build outputs belong under ignored `build/`; published PBWs, archives and historical evidence remain frozen.
 
 [Release procedure](docs/RELEASING.md) · [Current publication record](store/publication.json) · [History](docs/history/index.md).
 

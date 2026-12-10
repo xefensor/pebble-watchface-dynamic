@@ -8,6 +8,23 @@ test('current application status version is separate from historical capture ver
   assert.equal(require('../src/pkjs/settings-preview-all').applicationVersion,require('../package.json').version);
 });
 
+test('active layout preview preserves the verified native capture on both watch shapes',()=>{
+  const active=require('../src/pkjs/settings-preview-all');
+  for(const [sample,size] of [[active,[200,228]],[active.round,[260,260]]]){
+    // Capture provenance is intentionally independent of the installed app version.
+    assert.equal(sample.version,'1.0.3','Do not relabel the actual native capture');
+    assert.deepEqual(Object.keys(sample.frames).sort(),Object.keys(preview.frames).sort());
+    const seen=new Set();
+    for(const frame of Object.values(sample.frames)){
+      const png=Buffer.from(frame.src.split(',')[1],'base64');
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],size);
+      assert.equal(crypto.createHash('sha256').update(png).digest('hex'),frame.sha256);
+      seen.add(frame.sha256);
+    }
+    assert.equal(seen.size,24);
+  }
+});
+
 test('offline settings have every native preset and intact 200×228 PNGs',()=>{
   assert.equal(preview.version,'1.0.1','Retain original historical preview version');
   const expected=[];

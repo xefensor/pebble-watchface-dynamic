@@ -27,8 +27,9 @@ int main(void) {
       activity_layout_build_type(values[i],"","","Artist",true,false,false,true,true,false,true,
           dynamic_music_artist_point(type),type.secondary,106,measure,measure,NULL,&layout,type.body,type.secondary,secondary_height);
       assert(layout.main.count&&layout.point==type.body&&layout.secondary_height==secondary_height);
-      assert(layout.footer_point==dynamic_music_artist_point(type)&&layout.icon_size==40);
-      int bottom=106+(layout.secondary?secondary_height+6:4);
+      assert(layout.footer_point==dynamic_music_artist_point(type)&&layout.icon_size==(layout.secondary?28:40));
+      int bottom=110;
+      const int primary_bottom=layout.secondary?layout.secondary_top-4:216;
       for(int line=0;line<layout.main.count;++line) {
         const MusicTextMetrics ink=measure(NULL,layout.main.text[line],layout.point);
         assert(layout.main_baseline[line]-ink.ascent>=bottom&&ink.width<=180);
@@ -37,7 +38,7 @@ int main(void) {
       for(int line=0;line<layout.footer.count;++line) {
         const MusicTextMetrics ink=measure(NULL,layout.footer.text[line],layout.footer_point);
         assert(layout.footer_baseline[line]-ink.ascent>=bottom);
-        assert(layout.footer_baseline[line]+ink.descent<=216);
+        assert(layout.footer_baseline[line]+ink.descent<=primary_bottom);
       }
     }
     const int ascent=body_text_ascent("Čgj",type.secondary),descent=body_text_descent("Čgj",type.secondary);

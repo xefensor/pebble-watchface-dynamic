@@ -1892,7 +1892,7 @@ var UX_MESSAGES = {
     "justReceived": "Just received",
     "readingSetupHelp": "Choose this reading in Pebble → Settings → Complications.",
     "sourceNoUpdateHelp": "Check the selected plugin in Pebble.",
-    "accentContrastHelp": "The watch will adjust secondary ink when needed for readability.",
+    "accentContrastHelp": "The watch may adjust the accent for contrast. Your saved colour stays the same.",
     "notificationSummaryHelp": "App summaries can include the sender or notification title, but not the message body.",
     "helpConnection": "Connection & help",
     "notificationSummary": "App and sender/title",
@@ -1924,7 +1924,7 @@ var UX_MESSAGES = {
     "justReceived": "Právě přijato",
     "readingSetupHelp": "Tento údaj vyberte v Pebble → Nastavení → Komplikace.",
     "sourceNoUpdateHelp": "Zkontrolujte vybraný plugin v Pebble.",
-    "accentContrastHelp": "Hodinky podle potřeby upraví barvu vedlejšího textu kvůli čitelnosti.",
+    "accentContrastHelp": "Hodinky mohou kvůli kontrastu upravit barvu zvýraznění na displeji. Uložená barva se nezmění.",
     "notificationSummaryHelp": "Souhrn může obsahovat odesílatele nebo titulek oznámení, ale ne text zprávy.",
     "helpConnection": "Připojení a nápověda",
     "notificationSummary": "Aplikace a odesílatel/titulek",
@@ -1956,7 +1956,7 @@ var UX_MESSAGES = {
     "justReceived": "Práve prijaté",
     "readingSetupHelp": "Tento údaj vyberte v Pebble → Nastavenia → Komplikácie.",
     "sourceNoUpdateHelp": "Skontrolujte vybraný plugin v Pebble.",
-    "accentContrastHelp": "Hodinky podľa potreby upravia farbu vedľajšieho textu pre lepšiu čitateľnosť.",
+    "accentContrastHelp": "Hodinky môžu kvôli kontrastu upraviť farbu zvýraznenia na displeji. Uložená farba sa nezmení.",
     "notificationSummaryHelp": "Súhrn môže obsahovať odosielateľa alebo titulok oznámenia, ale nie text správy.",
     "helpConnection": "Pripojenie a pomoc",
     "notificationSummary": "Aplikácia a odosielateľ/titulok",
@@ -1988,7 +1988,7 @@ var UX_MESSAGES = {
     "justReceived": "Gerade empfangen",
     "readingSetupHelp": "Diesen Wert in Pebble → Einstellungen → Komplikationen auswählen.",
     "sourceNoUpdateHelp": "Prüfe das ausgewählte Plugin in Pebble.",
-    "accentContrastHelp": "Die Uhr passt bei Bedarf die Farbe nachrangiger Texte für bessere Lesbarkeit an.",
+    "accentContrastHelp": "Die Uhr kann die Akzentfarbe für mehr Kontrast anpassen. Die gespeicherte Farbe bleibt unverändert.",
     "notificationSummaryHelp": "App-Zusammenfassungen können Absender oder Benachrichtigungstitel enthalten, aber keinen Nachrichtentext.",
     "helpConnection": "Verbindung und Hilfe",
     "notificationSummary": "App und Absender/Titel",
@@ -2020,7 +2020,7 @@ var UX_MESSAGES = {
     "justReceived": "Reçu à l’instant",
     "readingSetupHelp": "Choisissez cette donnée dans Pebble → Réglages → Complications.",
     "sourceNoUpdateHelp": "Vérifiez le plugin sélectionné dans Pebble.",
-    "accentContrastHelp": "La montre ajuste au besoin la couleur du texte secondaire pour préserver sa lisibilité.",
+    "accentContrastHelp": "La montre peut ajuster la couleur d’accentuation pour améliorer le contraste. La couleur enregistrée ne change pas.",
     "notificationSummaryHelp": "Les résumés peuvent inclure l’expéditeur ou le titre de la notification, mais pas le corps du message.",
     "helpConnection": "Connexion et aide",
     "notificationSummary": "Application et expéditeur/titre",
@@ -2052,7 +2052,7 @@ var UX_MESSAGES = {
     "justReceived": "Recién recibido",
     "readingSetupHelp": "Elige este dato en Pebble → Ajustes → Complicaciones.",
     "sourceNoUpdateHelp": "Comprueba el plugin seleccionado en Pebble.",
-    "accentContrastHelp": "El reloj ajustará el color del texto secundario cuando sea necesario para mejorar la lectura.",
+    "accentContrastHelp": "El reloj puede ajustar el color de acento para mejorar el contraste. El color guardado no cambia.",
     "notificationSummaryHelp": "Los resúmenes pueden incluir el remitente o el título de la notificación, pero no el texto del mensaje.",
     "helpConnection": "Conexión y ayuda",
     "notificationSummary": "Aplicación y remitente/título",
@@ -2084,7 +2084,7 @@ var UX_MESSAGES = {
     "justReceived": "Appena ricevuto",
     "readingSetupHelp": "Scegli questo dato in Pebble → Impostazioni → Complicazioni.",
     "sourceNoUpdateHelp": "Controlla il plugin selezionato in Pebble.",
-    "accentContrastHelp": "L’orologio adatterà il colore del testo secondario quando necessario per facilitarne la lettura.",
+    "accentContrastHelp": "L’orologio può adattare il colore di accento per migliorare il contrasto. Il colore salvato non cambia.",
     "notificationSummaryHelp": "I riepiloghi possono includere il mittente o il titolo della notifica, ma non il testo del messaggio.",
     "helpConnection": "Connessione e aiuto",
     "notificationSummary": "App e mittente/titolo",
@@ -2116,7 +2116,7 @@ var UX_MESSAGES = {
     "justReceived": "Acabado de receber",
     "readingSetupHelp": "Escolha este dado em Pebble → Definições → Complicações.",
     "sourceNoUpdateHelp": "Verifique o plugin selecionado no Pebble.",
-    "accentContrastHelp": "O relógio ajustará a cor do texto secundário quando necessário para melhorar a leitura.",
+    "accentContrastHelp": "O relógio pode ajustar a cor de destaque para melhorar o contraste. A cor guardada mantém-se.",
     "notificationSummaryHelp": "Os resumos podem incluir o remetente ou o título da notificação, mas não o texto da mensagem.",
     "helpConnection": "Ligação e ajuda",
     "notificationSummary": "Aplicação e remetente/título",
@@ -2148,7 +2148,7 @@ var UX_MESSAGES = {
     "justReceived": "Zojuist ontvangen",
     "readingSetupHelp": "Kies deze waarde in Pebble → Instellingen → Complicaties.",
     "sourceNoUpdateHelp": "Controleer de geselecteerde plug-in in Pebble.",
-    "accentContrastHelp": "Het horloge past de kleur van secundaire tekst zo nodig aan voor betere leesbaarheid.",
+    "accentContrastHelp": "Het horloge kan de accentkleur aanpassen voor meer contrast. Je opgeslagen kleur blijft hetzelfde.",
     "notificationSummaryHelp": "App-overzichten kunnen de afzender of meldingstitel bevatten, maar niet de berichttekst.",
     "helpConnection": "Verbinding en hulp",
     "notificationSummary": "App en afzender/titel",
@@ -2180,7 +2180,7 @@ var UX_MESSAGES = {
     "justReceived": "Właśnie odebrano",
     "readingSetupHelp": "Wybierz tę wartość w Pebble → Ustawienia → Komplikacje.",
     "sourceNoUpdateHelp": "Sprawdź wybraną wtyczkę w Pebble.",
-    "accentContrastHelp": "Zegarek w razie potrzeby dostosuje kolor tekstu pomocniczego, aby zachować czytelność.",
+    "accentContrastHelp": "Zegarek może dostosować kolor akcentu dla lepszego kontrastu. Zapisany kolor się nie zmieni.",
     "notificationSummaryHelp": "Podsumowania mogą zawierać nadawcę lub tytuł powiadomienia, ale nie treść wiadomości.",
     "helpConnection": "Połączenie i pomoc",
     "notificationSummary": "Aplikacja i nadawca/tytuł",
@@ -2212,7 +2212,7 @@ var UX_MESSAGES = {
     "justReceived": "Netop modtaget",
     "readingSetupHelp": "Vælg denne værdi i Pebble → Indstillinger → Komplikationer.",
     "sourceNoUpdateHelp": "Kontrollér det valgte plugin i Pebble.",
-    "accentContrastHelp": "Uret tilpasser farven på sekundær tekst efter behov, så den er læselig.",
+    "accentContrastHelp": "Uret kan tilpasse accentfarven for at øge kontrasten. Den gemte farve ændres ikke.",
     "notificationSummaryHelp": "Appoversigter kan indeholde afsenderen eller meddelelsens titel, men ikke beskedteksten.",
     "helpConnection": "Forbindelse og hjælp",
     "notificationSummary": "App og afsender/titel",
@@ -2244,7 +2244,7 @@ var UX_MESSAGES = {
     "justReceived": "Nyss mottaget",
     "readingSetupHelp": "Välj detta värde i Pebble → Inställningar → Komplikationer.",
     "sourceNoUpdateHelp": "Kontrollera valt plugin i Pebble.",
-    "accentContrastHelp": "Klockan anpassar färgen på sekundär text vid behov för bättre läsbarhet.",
+    "accentContrastHelp": "Klockan kan justera accentfärgen för bättre kontrast. Den sparade färgen ändras inte.",
     "notificationSummaryHelp": "Appsammanfattningar kan innehålla avsändaren eller aviseringsrubriken, men inte meddelandetexten.",
     "helpConnection": "Anslutning och hjälp",
     "notificationSummary": "App och avsändare/rubrik",
@@ -2276,7 +2276,7 @@ var UX_MESSAGES = {
     "justReceived": "Nettopp mottatt",
     "readingSetupHelp": "Velg denne verdien i Pebble → Innstillinger → Komplikasjoner.",
     "sourceNoUpdateHelp": "Kontroller valgt programtillegg i Pebble.",
-    "accentContrastHelp": "Klokken tilpasser fargen på sekundær tekst ved behov for bedre lesbarhet.",
+    "accentContrastHelp": "Klokken kan justere aksentfargen for bedre kontrast. Den lagrede fargen endres ikke.",
     "notificationSummaryHelp": "Appsammendrag kan inneholde avsenderen eller varseltittelen, men ikke meldingsteksten.",
     "helpConnection": "Tilkobling og hjelp",
     "notificationSummary": "App og avsender/tittel",
@@ -2308,7 +2308,7 @@ var UX_MESSAGES = {
     "justReceived": "Juuri vastaanotettu",
     "readingSetupHelp": "Valitse tämä arvo kohdassa Pebble → Asetukset → Komplikaatiot.",
     "sourceNoUpdateHelp": "Tarkista valittu liitännäinen Pebblessä.",
-    "accentContrastHelp": "Kello säätää tarvittaessa toissijaisen tekstin väriä luettavuuden parantamiseksi.",
+    "accentContrastHelp": "Kello voi säätää korostusväriä kontrastin parantamiseksi. Tallennettu väri ei muutu.",
     "notificationSummaryHelp": "Sovellusyhteenvedot voivat sisältää lähettäjän tai ilmoituksen otsikon, mutta eivät viestin tekstiä.",
     "helpConnection": "Yhteys ja ohje",
     "notificationSummary": "Sovellus ja lähettäjä/otsikko",
@@ -2340,7 +2340,7 @@ var UX_MESSAGES = {
     "justReceived": "Most érkezett",
     "readingSetupHelp": "Ezt az értéket itt válaszd ki: Pebble → Beállítások → Komplikációk.",
     "sourceNoUpdateHelp": "Ellenőrizd a kiválasztott bővítményt a Pebble-ben.",
-    "accentContrastHelp": "Az óra szükség esetén módosítja a másodlagos szöveg színét az olvashatóság érdekében.",
+    "accentContrastHelp": "Az óra módosíthatja a kiemelőszínt a jobb kontrasztért. A mentett szín nem változik.",
     "notificationSummaryHelp": "Az alkalmazásösszegzések tartalmazhatják a feladót vagy az értesítés címét, de az üzenet szövegét nem.",
     "helpConnection": "Kapcsolat és súgó",
     "notificationSummary": "Alkalmazás és feladó/cím",
@@ -2372,7 +2372,7 @@ var UX_MESSAGES = {
     "justReceived": "Tocmai primit",
     "readingSetupHelp": "Alege această valoare în Pebble → Setări → Complicații.",
     "sourceNoUpdateHelp": "Verifică pluginul selectat în Pebble.",
-    "accentContrastHelp": "Ceasul va ajusta culoarea textului secundar când este necesar pentru lizibilitate.",
+    "accentContrastHelp": "Ceasul poate ajusta culoarea de accent pentru un contrast mai bun. Culoarea salvată rămâne neschimbată.",
     "notificationSummaryHelp": "Rezumatele pot include expeditorul sau titlul notificării, dar nu și textul mesajului.",
     "helpConnection": "Conexiune și ajutor",
     "notificationSummary": "Aplicație și expeditor/titlu",
@@ -2404,7 +2404,7 @@ var UX_MESSAGES = {
     "justReceived": "Az önce alındı",
     "readingSetupHelp": "Bu değeri Pebble → Ayarlar → Komplikasyonlar bölümünden seçin.",
     "sourceNoUpdateHelp": "Pebble’da seçili eklentiyi kontrol edin.",
-    "accentContrastHelp": "Saat, okunabilirlik için gerektiğinde ikincil metin rengini ayarlar.",
+    "accentContrastHelp": "Saat, kontrastı artırmak için vurgu rengini ayarlayabilir. Kaydedilen renk değişmez.",
     "notificationSummaryHelp": "Uygulama özetleri göndereni veya bildirim başlığını içerebilir, ancak ileti metnini içermez.",
     "helpConnection": "Bağlantı ve yardım",
     "notificationSummary": "Uygulama ve gönderen/başlık",
@@ -3087,7 +3087,28 @@ function normalizeLanguage(locale) {
 function resolveLanguage(watchLanguage, phoneLanguage) {
   return normalizeLanguage(watchLanguage) || normalizeLanguage(phoneLanguage) || 'en';
 }
+var RAIN_CONFIG = {
+  en:['Rain in the next 3 hours','Show hourly rain chances below the readings when the watchface is idle.'],
+  cs:['Déšť v příštích 3 hodinách','Zobrazí hodinovou pravděpodobnost srážek pod údaji na klidovém ciferníku.'],
+  sk:['Dážď v nasledujúcich 3 hodinách','Zobrazí hodinovú pravdepodobnosť zrážok pod údajmi na ciferníku.'],
+  de:['Regen in den nächsten 3 Stunden','Zeigt die stündliche Regenwahrscheinlichkeit unter den Anzeigen.'],
+  fr:['Pluie dans les 3 prochaines heures','Affiche le risque de pluie par heure sous les complications.'],
+  es:['Lluvia en las próximas 3 horas','Muestra la probabilidad de lluvia por hora bajo las complicaciones.'],
+  it:['Pioggia nelle prossime 3 ore','Mostra la probabilità di pioggia oraria sotto le complicazioni.'],
+  pt:['Chuva nas próximas 3 horas','Mostra a probabilidade horária de chuva abaixo das complicações.'],
+  nl:['Regen in de komende 3 uur','Toont de regenkans per uur onder de complicaties.'],
+  pl:['Deszcz w najbliższych 3 godzinach','Pokazuje godzinowe ryzyko deszczu pod komplikacjami.'],
+  da:['Regn de næste 3 timer','Viser regnchancen pr. time under komplikationerne.'],
+  sv:['Regn de närmaste 3 timmarna','Visar regnrisken per timme under komplikationerna.'],
+  no:['Regn de neste 3 timene','Viser regnsjansen per time under komplikasjonene.'],
+  fi:['Sadetta seuraavan 3 tunnin aikana','Näyttää tuntikohtaisen sateen todennäköisyyden komplikaatioiden alla.'],
+  hu:['Eső a következő 3 órában','Az eső óránkénti valószínűségét mutatja a komplikációk alatt.'],
+  ro:['Ploaie în următoarele 3 ore','Arată șansele orare de ploaie sub complicații.'],
+  tr:['Önümüzdeki 3 saatte yağmur','Saatlik yağmur olasılığını komplikasyonların altında gösterir.']
+};
 function t(key, language, params) {
+  var rainKey=RAIN_CONFIG.en.indexOf(key);
+  if(rainKey>=0)return (RAIN_CONFIG[resolveLanguage(language)]||RAIN_CONFIG.en)[rainKey];
   var resolved = Object.prototype.hasOwnProperty.call(MESSAGES.en, key) ? key :
       Object.prototype.hasOwnProperty.call(LITERALS, key) ? LITERALS[key] : null;
   var row = MESSAGES[resolveLanguage(language)];
@@ -3725,7 +3746,7 @@ var LAYOUT_HELP={
 Object.keys(LAYOUT_HELP).forEach(function(language){LAYOUT_HELP_KEYS.forEach(function(key,index){MESSAGES[language][key]=LAYOUT_HELP[language][index];LITERALS[key]=key;});});
 var READING_SLOT_WORDS={"en": "Slot {slot}", "cs": "Pozice {slot}", "sk": "Pozícia {slot}", "de": "Platz {slot}", "fr": "Emplacement {slot}", "es": "Posición {slot}", "it": "Posizione {slot}", "pt": "Posição {slot}", "nl": "Positie {slot}", "pl": "Pozycja {slot}", "da": "Plads {slot}", "sv": "Plats {slot}", "no": "Plass {slot}", "fi": "Paikka {slot}", "hu": "Hely {slot}", "ro": "Poziția {slot}", "tr": "Yuva {slot}"};
 Object.keys(READING_SLOT_WORDS).forEach(function(language){MESSAGES[language].readingSlot=READING_SLOT_WORDS[language];});
-var GRID_WORDS={"en":["Four when idle","Four readings in a compact grid when idle; the selected pair stays visible with an activity or Timeline Peek."],"cs":["Čtyři v klidu","V klidu čtyři údaje v kompaktní mřížce; při aktivitě nebo náhledu časové osy zůstane vybraná dvojice."],"sk":["Štyri v pokoji","V pokoji štyri údaje v kompaktnej mriežke; pri aktivite alebo náhľade časovej osi zostane vybraná dvojica."],"de":["Vier im Ruhezustand","Im Ruhezustand vier Werte in einem kompakten Raster; bei einer Aktivität oder Timeline-Vorschau bleibt das gewählte Paar sichtbar."],"fr":["Quatre au repos","Quatre données dans une grille compacte au repos ; la paire choisie reste visible avec une activité ou un aperçu Timeline."],"es":["Cuatro en reposo","Cuatro datos en una cuadrícula compacta en reposo; la pareja elegida sigue visible con una actividad o una vista de Timeline."],"it":["Quattro a riposo","Quattro dati in una griglia compatta a riposo; la coppia scelta resta visibile con un’attività o un’anteprima Timeline."],"pt":["Quatro em repouso","Quatro dados numa grelha compacta em repouso; o par escolhido mantém-se visível com uma atividade ou pré-visualização Timeline."],"nl":["Vier in rust","Vier gegevens in een compact raster in rust; het gekozen paar blijft zichtbaar bij een activiteit of Timeline-voorbeeld."],"pl":["Cztery w spoczynku","Cztery dane w zwartej siatce w spoczynku; wybrana para pozostaje widoczna przy aktywności lub podglądzie Timeline."],"da":["Fire i hvile","Fire data i et kompakt gitter i hvile; det valgte par forbliver synligt med en aktivitet eller Timeline-visning."],"sv":["Fyra i vila","Fyra värden i ett kompakt rutnät i vila; det valda paret förblir synligt vid en aktivitet eller Timeline-förhandsvisning."],"no":["Fire i hvile","Fire data i et kompakt rutenett i hvile; det valgte paret forblir synlig med en aktivitet eller Timeline-visning."],"fi":["Neljä lepotilassa","Neljä tietoa tiiviissä ruudukossa lepotilassa; valittu pari näkyy toiminnon tai Timeline-esikatselun aikana."],"hu":["Négy nyugalomban","Nyugalomban négy adat tömör rácsban; tevékenység vagy Timeline-előnézet közben a kiválasztott pár látható."],"ro":["Patru în repaus","Patru date într-o grilă compactă în repaus; perechea aleasă rămâne vizibilă cu o activitate sau o previzualizare Timeline."],"tr":["Boştayken dört","Boştayken kompakt ızgarada dört veri; etkinlik veya Timeline önizlemesinde seçilen çift görünür kalır."]};
+var GRID_WORDS={"en":["Four when idle","Stacked rows and the four-reading grid expand when idle. Activities and Timeline Peek show the selected pair in columns."],"cs":["Čtyři v klidu","Řádky a mřížka čtyř údajů se rozbalí v klidu. Při aktivitě a náhledu časové osy je vybraná dvojice ve sloupcích."],"sk":["Štyri v pokoji","Riadky a mriežka štyroch údajov sa rozbalia v pokoji. Pri aktivite a náhľade časovej osi je vybraná dvojica v stĺpcoch."],"de":["Vier im Ruhezustand","Gestapelte Zeilen und das Viererraster erscheinen im Ruhezustand. Bei Aktivitäten und in der Timeline-Vorschau steht das gewählte Paar nebeneinander."],"fr":["Quatre au repos","Les lignes empilées et la grille à quatre mesures se déploient au repos. Une activité ou un aperçu Timeline affiche la paire choisie côte à côte."],"es":["Cuatro en reposo","Las filas apiladas y la cuadrícula de cuatro lecturas se amplían en reposo. Durante una actividad o una vista de Timeline, la pareja elegida se muestra en columnas."],"it":["Quattro a riposo","Le righe sovrapposte e la griglia a quattro letture si espandono a riposo. Durante un’attività o un’anteprima Timeline, la coppia scelta appare in colonne."],"pt":["Quatro em repouso","As linhas empilhadas e a grelha de quatro leituras expandem-se em repouso. As atividades e a pré-visualização Timeline mostram o par escolhido em colunas."],"nl":["Vier in rust","Gestapelde rijen en het raster met vier waarden klappen uit in rust. Bij activiteiten en in het Timeline-voorbeeld staat het gekozen paar naast elkaar."],"pl":["Cztery w spoczynku","Ułożone wiersze i siatka czterech odczytów rozwijają się w spoczynku. Podczas aktywności i podglądu osi czasu wybrana para jest w kolumnach."],"da":["Fire i hvile","Stablede rækker og gitteret med fire værdier udvides i hvile. Aktiviteter og Timeline-visning viser det valgte par i kolonner."],"sv":["Fyra i vila","Staplade rader och rutnätet med fyra värden fälls ut i vila. Vid aktiviteter och Timeline-förhandsvisning visas det valda paret i kolumner."],"no":["Fire i hvile","Stablede rader og rutenettet med fire verdier utvides i hvile. Ved aktiviteter og Timeline-forhåndsvisning vises det valgte paret i kolonner."],"fi":["Neljä lepotilassa","Pinotut rivit ja neljän lukeman ruudukko laajenevat lepotilassa. Toiminnon ja Timeline-esikatselun aikana valittu pari näytetään rinnakkain."],"hu":["Négy nyugalomban","A sorok és a négyértékes rács nyugalomban nyílnak ki. Tevékenység és Timeline-előnézet közben a kiválasztott pár oszlopokban látszik."],"ro":["Patru în repaus","Rândurile suprapuse și grila cu patru date se extind în repaus. Activitățile și previzualizarea Timeline afișează perechea aleasă în coloane."],"tr":["Boştayken dört","Alt alta satırlar ve dört verilik ızgara boştayken genişler. Etkinlikte ve Timeline önizlemesinde seçilen çift sütunlarda görünür."]};
 Object.keys(GRID_WORDS).forEach(function(language){GRID_WORDS.en.forEach(function(key,index){MESSAGES[language][key]=GRID_WORDS[language][index];LITERALS[key]=key;});});
 var SETTINGS_UX_WORDS={"en":["Settings","Layout & complications","Colours","Activities","More & help","All settings","Watch appearance","Editing palette","Day palette","Night palette","Colour presets","Expand preview","Collapse preview","Share day colours","Choose complications","Activity setup","Reorder","Done","Split background","Solid background","Watch updated","Waiting for watch","Watch update failed","{count} shown"],"cs":["Nastavení","Rozložení a komplikace","Barvy","Aktivity","Další a nápověda","Všechna nastavení","Vzhled hodinek","Upravovaná paleta","Denní paleta","Noční paleta","Barevné předvolby","Rozbalit náhled","Sbalit náhled","Sdílet denní barvy","Vybrat komplikace","Nastavení aktivit","Změnit pořadí","Hotovo","Dělené pozadí","Jednotné pozadí","Hodinky aktualizovány","Čekání na hodinky","Aktualizace hodinek selhala","Zobrazeno: {count}"],"sk":["Nastavenia","Rozloženie a komplikácie","Farby","Aktivity","Ďalšie a pomoc","Všetky nastavenia","Vzhľad hodiniek","Upravovaná paleta","Denná paleta","Nočná paleta","Farebné predvoľby","Rozbaliť náhľad","Zbaliť náhľad","Zdieľať denné farby","Vybrať komplikácie","Nastavenie aktivít","Zmeniť poradie","Hotovo","Delené pozadie","Jednotné pozadie","Hodinky aktualizované","Čakanie na hodinky","Aktualizácia hodiniek zlyhala","Zobrazené: {count}"],"de":["Einstellungen","Layout und Komplikationen","Farben","Aktivitäten","Mehr und Hilfe","Alle Einstellungen","Aussehen der Uhr","Palette bearbeiten","Tagpalette","Nachtpalette","Farbvorlagen","Vorschau erweitern","Vorschau einklappen","Tagfarben teilen","Komplikationen wählen","Aktivitäten einrichten","Reihenfolge ändern","Fertig","Geteilter Hintergrund","Einheitlicher Hintergrund","Uhr aktualisiert","Warten auf die Uhr","Uhraktualisierung fehlgeschlagen","{count} angezeigt"],"fr":["Réglages","Disposition et complications","Couleurs","Activités","Autres et aide","Tous les réglages","Apparence de la montre","Palette à modifier","Palette de jour","Palette de nuit","Préréglages de couleurs","Agrandir l’aperçu","Réduire l’aperçu","Partager les couleurs de jour","Choisir les complications","Configurer les activités","Réorganiser","Terminé","Fond divisé","Fond uni","Montre mise à jour","En attente de la montre","Échec de mise à jour","{count} affichées"],"es":["Ajustes","Diseño y complicaciones","Colores","Actividades","Más y ayuda","Todos los ajustes","Aspecto del reloj","Paleta en edición","Paleta diurna","Paleta nocturna","Colores predefinidos","Ampliar vista previa","Reducir vista previa","Compartir colores diurnos","Elegir complicaciones","Configurar actividades","Reordenar","Hecho","Fondo dividido","Fondo uniforme","Reloj actualizado","Esperando al reloj","Error al actualizar el reloj","{count} visibles"],"it":["Impostazioni","Layout e complicazioni","Colori","Attività","Altro e aiuto","Tutte le impostazioni","Aspetto dell’orologio","Palette da modificare","Palette diurna","Palette notturna","Colori predefiniti","Espandi anteprima","Riduci anteprima","Condividi colori diurni","Scegli complicazioni","Configura attività","Riordina","Fine","Sfondo diviso","Sfondo uniforme","Orologio aggiornato","In attesa dell’orologio","Aggiornamento non riuscito","{count} visibili"],"pt":["Definições","Disposição e complicações","Cores","Atividades","Mais e ajuda","Todas as definições","Aspeto do relógio","Paleta a editar","Paleta diurna","Paleta noturna","Cores predefinidas","Expandir pré-visualização","Recolher pré-visualização","Partilhar cores diurnas","Escolher complicações","Configurar atividades","Reordenar","Concluído","Fundo dividido","Fundo uniforme","Relógio atualizado","À espera do relógio","Falha ao atualizar o relógio","{count} visíveis"],"nl":["Instellingen","Indeling en complicaties","Kleuren","Activiteiten","Meer en hulp","Alle instellingen","Uiterlijk van het horloge","Palet bewerken","Dagpalet","Nachtpalet","Kleurvoorinstellingen","Voorbeeld vergroten","Voorbeeld verkleinen","Dagkleuren delen","Complicaties kiezen","Activiteiten instellen","Volgorde wijzigen","Gereed","Gesplitste achtergrond","Effen achtergrond","Horloge bijgewerkt","Wachten op horloge","Horloge bijwerken mislukt","{count} zichtbaar"],"pl":["Ustawienia","Układ i komplikacje","Kolory","Aktywności","Więcej i pomoc","Wszystkie ustawienia","Wygląd zegarka","Edytowana paleta","Paleta dzienna","Paleta nocna","Gotowe kolory","Rozwiń podgląd","Zwiń podgląd","Udostępnij kolory dzienne","Wybierz komplikacje","Konfiguracja aktywności","Zmień kolejność","Gotowe","Dzielone tło","Jednolite tło","Zegarek zaktualizowany","Oczekiwanie na zegarek","Aktualizacja nie powiodła się","Widoczne: {count}"],"da":["Indstillinger","Layout og komplikationer","Farver","Aktiviteter","Mere og hjælp","Alle indstillinger","Urets udseende","Palet til redigering","Dagpalet","Natpalet","Forudindstillede farver","Udvid forhåndsvisning","Fold forhåndsvisning sammen","Del dagfarver","Vælg komplikationer","Opsæt aktiviteter","Skift rækkefølge","Færdig","Opdelt baggrund","Ensfarvet baggrund","Uret er opdateret","Venter på uret","Opdatering mislykkedes","{count} vises"],"sv":["Inställningar","Layout och komplikationer","Färger","Aktiviteter","Mer och hjälp","Alla inställningar","Klockans utseende","Palett att redigera","Dagpalett","Nattpalett","Förinställda färger","Utöka förhandsvisning","Fäll ihop förhandsvisning","Dela dagfärger","Välj komplikationer","Ställ in aktiviteter","Ändra ordning","Klart","Delad bakgrund","Enfärgad bakgrund","Klockan uppdaterad","Väntar på klockan","Uppdatering misslyckades","{count} visas"],"no":["Innstillinger","Oppsett og komplikasjoner","Farger","Aktiviteter","Mer og hjelp","Alle innstillinger","Klokkens utseende","Palett som redigeres","Dagpalett","Nattpalett","Forhåndsvalgte farger","Utvid forhåndsvisning","Fold sammen forhåndsvisning","Del dagfarger","Velg komplikasjoner","Sett opp aktiviteter","Endre rekkefølge","Ferdig","Delt bakgrunn","Ensfarget bakgrunn","Klokken er oppdatert","Venter på klokken","Oppdatering mislyktes","{count} vises"],"fi":["Asetukset","Asettelu ja komplikaatiot","Värit","Toiminnot","Lisää ja ohje","Kaikki asetukset","Kellon ulkoasu","Muokattava paletti","Päiväpaletti","Yöpaletti","Valmiit värit","Laajenna esikatselu","Pienennä esikatselu","Jaa päivävärit","Valitse komplikaatiot","Toimintojen asetukset","Järjestä","Valmis","Jaettu tausta","Yhtenäinen tausta","Kello päivitetty","Odotetaan kelloa","Kellon päivitys epäonnistui","{count} näkyvissä"],"hu":["Beállítások","Elrendezés és komplikációk","Színek","Tevékenységek","Továbbiak és súgó","Minden beállítás","Óra megjelenése","Szerkesztett paletta","Nappali paletta","Éjszakai paletta","Előre beállított színek","Előnézet kibontása","Előnézet összecsukása","Nappali színek megosztása","Komplikációk kiválasztása","Tevékenységek beállítása","Átrendezés","Kész","Osztott háttér","Egységes háttér","Óra frissítve","Várakozás az órára","Az óra frissítése sikertelen","{count} látható"],"ro":["Setări","Aspect și complicații","Culori","Activități","Altele și ajutor","Toate setările","Aspectul ceasului","Paleta de editat","Paletă de zi","Paletă de noapte","Culori predefinite","Extinde previzualizarea","Restrânge previzualizarea","Partajează culorile de zi","Alege complicații","Configurare activități","Reordonează","Gata","Fundal împărțit","Fundal uniform","Ceas actualizat","Se așteaptă ceasul","Actualizarea ceasului a eșuat","{count} vizibile"],"tr":["Ayarlar","Düzen ve komplikasyonlar","Renkler","Etkinlikler","Diğer ve yardım","Tüm ayarlar","Saat görünümü","Düzenlenen palet","Gündüz paleti","Gece paleti","Hazır renkler","Önizlemeyi genişlet","Önizlemeyi daralt","Gündüz renklerini paylaş","Komplikasyonları seç","Etkinlik ayarları","Yeniden sırala","Bitti","Bölünmüş arka plan","Düz arka plan","Saat güncellendi","Saat bekleniyor","Saat güncellenemedi","{count} gösteriliyor"]};
 Object.keys(SETTINGS_UX_WORDS).forEach(function(language){SETTINGS_UX_WORDS.en.forEach(function(key,index){MESSAGES[language][key]=SETTINGS_UX_WORDS[language][index];LITERALS[key]=key;});});
@@ -3735,3 +3756,88 @@ var ACTIVITY_SETUP_WORDS={"en":"In Activities, enable activity plugins and show 
 Object.keys(ACTIVITY_SETUP_WORDS).forEach(function(language){MESSAGES[language][ACTIVITY_SETUP_WORDS.en]=ACTIVITY_SETUP_WORDS[language];LITERALS[ACTIVITY_SETUP_WORDS.en]=ACTIVITY_SETUP_WORDS.en;});
 module.exports = {resolveLanguage:resolveLanguage, translateConfig:translateConfig,
   t:t, settingsStrings:settingsStrings, languages:LANGUAGES.slice()};
+
+var FONT_LABELS = {
+  en:['Fonts','Whole watchface','Clock','Date','Readings','Font overrides','Get more fonts','Import font','Reset fonts','Use whole-watchface font'],
+  cs:['Písma','Celý ciferník','Čas','Datum','Údaje','Písma podle oblasti','Další písma','Importovat písmo','Obnovit výchozí písma','Použít písmo ciferníku'],
+  sk:['Písma','Celý ciferník','Čas','Dátum','Údaje','Písma podľa oblasti','Ďalšie písma','Importovať písmo','Obnoviť predvolené písma','Použiť písmo ciferníka'],
+  de:['Schriften','Ganzes Zifferblatt','Uhrzeit','Datum','Messwerte','Schriften pro Bereich','Weitere Schriften','Schrift importieren','Schriften zurücksetzen','Schrift des Zifferblatts verwenden'],
+  fr:['Polices','Cadran entier','Heure','Date du jour','Mesures','Polices par zone','Plus de polices','Importer une police','Réinitialiser les polices','Utiliser la police du cadran'],
+  es:['Fuentes','Toda la esfera','Hora','Fecha','Lecturas','Fuentes por sección','Más fuentes','Importar fuente','Restablecer fuentes','Usar la fuente de la esfera'],
+  it:['Caratteri','Intero quadrante','Ora','Data','Letture','Caratteri per sezione','Altri caratteri','Importa carattere','Ripristina caratteri','Usa il carattere del quadrante'],
+  pt:['Tipos de letra','Mostrador inteiro','Hora','Data','Leituras','Tipos de letra por secção','Mais tipos de letra','Importar tipo de letra','Repor tipos de letra','Usar o tipo de letra do mostrador'],
+  nl:['Lettertypen','Hele wijzerplaat','Tijd','Datum','Meetwaarden','Lettertypen per onderdeel','Meer lettertypen','Lettertype importeren','Lettertypen herstellen','Lettertype van de wijzerplaat gebruiken'],
+  pl:['Czcionki','Cała tarcza','Godzina','Data','Odczyty','Czcionki według sekcji','Więcej czcionek','Importuj czcionkę','Przywróć czcionki','Użyj czcionki tarczy'],
+  da:['Skrifttyper','Hele urskiven','Klokkeslæt','Dato','Målinger','Skrifttyper pr. område','Flere skrifttyper','Importér skrifttype','Nulstil skrifttyper','Brug urskivens skrifttype'],
+  sv:['Typsnitt','Hela urtavlan','Klockslag','Datum','Mätvärden','Typsnitt per del','Fler typsnitt','Importera typsnitt','Återställ typsnitt','Använd urtavlans typsnitt'],
+  no:['Skrifttyper','Hele urskiven','Klokkeslett','Dato','Målinger','Skrifttyper per område','Flere skrifttyper','Importer skrifttype','Tilbakestill skrifttyper','Bruk urskivens skrifttype'],
+  fi:['Fontit','Koko kellotaulu','Kellonaika','Päivämäärä','Lukemat','Osiokohtaiset fontit','Lisää fontteja','Tuo fontti','Palauta fontit','Käytä kellotaulun fonttia'],
+  hu:['Betűtípusok','Teljes számlap','Idő','Dátum','Mért értékek','Betűtípusok területenként','További betűtípusok','Betűtípus importálása','Betűtípusok visszaállítása','Számlap betűtípusának használata'],
+  ro:['Fonturi','Întregul cadran','Ora','Data','Valori','Fonturi pe secțiuni','Mai multe fonturi','Importă font','Resetează fonturile','Folosește fontul cadranului'],
+  tr:['Yazı tipleri','Tüm saat yüzü','Saat','Tarih','Ölçümler','Bölüme göre yazı tipleri','Daha fazla yazı tipi','Yazı tipi içe aktar','Yazı tiplerini sıfırla','Saat yüzünün yazı tipini kullan']
+};
+var EDITOR_LABELS = {
+  en:['Watchface editor','Watch preview','Layout','Help & status','Scene','Preview options'],
+  cs:['Editor ciferníku','Náhled ciferníku','Rozvržení','Nápověda a stav','Scéna','Možnosti náhledu'],
+  sk:['Editor ciferníka','Náhľad ciferníka','Rozloženie','Pomocník a stav','Scéna','Možnosti náhľadu'],
+  de:['Zifferblatt-Editor','Zifferblattvorschau','Layout','Hilfe und Status','Szene','Vorschauoptionen'],
+  fr:['Éditeur de cadran','Aperçu du cadran','Disposition','Aide et état','Scène','Options d’aperçu'],
+  es:['Editor de esfera','Vista previa de la esfera','Diseño','Ayuda y estado','Escena','Opciones de vista previa'],
+  it:['Editor del quadrante','Anteprima quadrante','Layout','Guida e stato','Scena','Opzioni anteprima'],
+  pt:['Editor do mostrador','Pré-visualização do mostrador','Disposição','Ajuda e estado','Cena','Opções de pré-visualização'],
+  nl:['Wijzerplaateditor','Wijzerplaatvoorbeeld','Indeling','Hulp en status','Scène','Voorbeeldopties'],
+  pl:['Edytor tarczy','Podgląd tarczy','Układ','Pomoc i stan','Scena','Opcje podglądu'],
+  da:['Urskiveeditor','Forhåndsvisning af urskiven','Layout','Hjælp og status','Scene','Visningsmuligheder'],
+  sv:['Urtavleredigerare','Förhandsvisning av urtavlan','Layout','Hjälp och status','Scen','Visningsalternativ'],
+  no:['Urskiveredigering','Forhåndsvisning av urskiven','Oppsett','Hjelp og status','Scene','Visningsvalg'],
+  fi:['Kellotaulun muokkaus','Kellotaulun esikatselu','Asettelu','Ohje ja tila','Näkymä','Esikatselun asetukset'],
+  hu:['Számlapszerkesztő','Számlap előnézete','Elrendezés','Súgó és állapot','Jelenet','Előnézeti beállítások'],
+  ro:['Editor de cadran','Previzualizare cadran','Aspect','Ajutor și stare','Scenă','Opțiuni de previzualizare'],
+  tr:['Saat yüzü düzenleyicisi','Saat yüzü önizlemesi','Düzen','Yardım ve durum','Sahne','Önizleme seçenekleri']
+};
+var COLOUR_LABELS = {
+  en:['Day','Night','Always Day','Always Night','Change','Day normally, Night during Quiet Time.','Phone disconnected','Status indicators are off.'],
+  cs:['Den','Noc','Vždy denní','Vždy noční','Změnit','Běžně denní paleta, v režimu klidu noční.','Telefon odpojen','Stavové ukazatele jsou vypnuté.'],
+  sk:['Deň','Noc','Vždy denná','Vždy nočná','Zmeniť','Bežne denná paleta, v tichom režime nočná.','Telefón odpojený','Stavové indikátory sú vypnuté.'],
+  de:['Tag','Nacht','Immer Tag','Immer Nacht','Ändern','Normalerweise Tag, während der Ruhezeit Nacht.','Telefon getrennt','Statusanzeigen sind ausgeschaltet.'],
+  fr:['Jour','Nuit','Toujours Jour','Toujours Nuit','Modifier','Jour par défaut, Nuit pendant le mode silencieux.','Téléphone déconnecté','Les indicateurs d’état sont désactivés.'],
+  es:['Día','Noche','Siempre Día','Siempre Noche','Cambiar','Día normalmente y Noche durante el modo silencioso.','Teléfono desconectado','Los indicadores de estado están desactivados.'],
+  it:['Giorno','Notte','Sempre Giorno','Sempre Notte','Modifica','Di norma Giorno, durante il periodo di quiete Notte.','Telefono disconnesso','Gli indicatori di stato sono disattivati.'],
+  pt:['Dia','Noite','Sempre Dia','Sempre Noite','Alterar','Dia normalmente e Noite durante o período de silêncio.','Telefone desligado do relógio','Os indicadores de estado estão desativados.'],
+  nl:['Dag','Nacht','Altijd Dag','Altijd Nacht','Wijzigen','Normaal Dag, tijdens de stille tijd Nacht.','Telefoonverbinding verbroken','Statusindicatoren staan uit.'],
+  pl:['Dzień','Noc','Zawsze dzień','Zawsze noc','Zmień','Zwykle paleta dzienna, w trybie cichym nocna.','Telefon rozłączony','Wskaźniki stanu są wyłączone.'],
+  da:['Dag','Nat','Altid dag','Altid nat','Skift','Normalt dag, nat i stilleperioden.','Telefonforbindelse afbrudt','Statusindikatorerne er slået fra.'],
+  sv:['Dag','Natt','Alltid dag','Alltid natt','Ändra','Vanligtvis dag, natt i tyst läge.','Telefon frånkopplad','Statusindikatorerna är avstängda.'],
+  no:['Dag','Natt','Alltid dag','Alltid natt','Endre','Vanligvis dag, natt i stilleperioden.','Telefonen er frakoblet','Statusindikatorene er slått av.'],
+  fi:['Päivä','Yö','Aina päivä','Aina yö','Muuta','Tavallisesti päivä, hiljaisena aikana yö.','Yhteys puhelimeen katkennut','Tilan ilmaisimet ovat poissa käytöstä.'],
+  hu:['Nappal','Éjszaka','Mindig nappali','Mindig éjszakai','Módosítás','Alapesetben nappali, csendes módban éjszakai színek.','Megszakadt a kapcsolat a telefonnal','Az állapotjelzők ki vannak kapcsolva.'],
+  ro:['Zi','Noapte','Mereu Zi','Mereu Noapte','Schimbă','De obicei Zi, iar în modul silențios Noapte.','Telefon deconectat','Indicatoarele de stare sunt dezactivate.'],
+  tr:['Gündüz','Gece','Her zaman gündüz','Her zaman gece','Değiştir','Normalde gündüz, sessiz modda gece paleti kullanılır.','Telefon bağlantısı kesildi','Durum göstergeleri kapalı.']
+};
+var CONTROL_LABELS = {
+  en:['Change font','Edit','Complication setup'],
+  cs:['Změnit písmo','Upravit','Nastavení komplikací'],
+  sk:['Zmeniť písmo','Upraviť','Nastavenie komplikácií'],
+  de:['Schrift ändern','Bearbeiten','Komplikationen einrichten'],
+  fr:['Changer la police','Modifier','Configuration des complications'],
+  es:['Cambiar fuente','Editar','Configuración de complicaciones'],
+  it:['Cambia carattere','Modifica','Configurazione complicazioni'],
+  pt:['Mudar tipo de letra','Editar','Configuração de complicações'],
+  nl:['Lettertype wijzigen','Bewerken','Complicaties instellen'],
+  pl:['Zmień czcionkę','Edytuj','Konfiguracja komplikacji'],
+  da:['Skift skrifttype','Rediger','Opsætning af komplikationer'],
+  sv:['Byt typsnitt','Redigera','Ställ in komplikationer'],
+  no:['Endre skrifttype','Rediger','Oppsett av komplikasjoner'],
+  fi:['Vaihda fonttia','Muokkaa','Komplikaatioiden asetukset'],
+  hu:['Betűtípus módosítása','Szerkesztés','Komplikációk beállítása'],
+  ro:['Schimbă fontul','Editează','Configurarea complicațiilor'],
+  tr:['Yazı tipini değiştir','Düzenle','Komplikasyon kurulumu']
+};
+[FONT_LABELS, EDITOR_LABELS, COLOUR_LABELS, CONTROL_LABELS, require('./font-picker-words')].forEach(function(table) {
+  Object.keys(table).forEach(function(language) {
+    table.en.forEach(function(key,index) {
+      MESSAGES[language][key]=table[language][index];
+      LITERALS[key]=key;
+    });
+  });
+});

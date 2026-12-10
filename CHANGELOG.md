@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- Follow Pebble appearance by default; keep explicit light/dark and separate Quiet Time.
+- Add the optional US-style date and refine activity layouts, complications and custom-font animation.
+- Reduce redundant watch and phone updates.
+
 ## 1.0.2
 
 - New XOCE launcher icon.

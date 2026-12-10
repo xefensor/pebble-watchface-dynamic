@@ -52,26 +52,26 @@ static inline float watch_incoming(float progress) {
 
 static inline WatchPose watch_pose_idle(void) {
 #ifdef PBL_ROUND
-  return (WatchPose){130,112,80,130,40,158,40,31,0,0,0,0};
+  return (WatchPose){130,128,80,130,47,172,40,32,0,0,0,0};
 #endif
-  return (WatchPose){100,110,80,100,31,
-    164,40,44,0,0,0,0};
+  return (WatchPose){100,125,80,100,40,
+    170,40,32,0,0,0,0};
 }
 
 static inline WatchPose watch_pose_context(bool notice) {
 #ifdef PBL_ROUND
-  return (WatchPose){130,77,52,130,33,105,28,25,1,notice?0:1,notice?1:0,0};
+  return (WatchPose){100,67,48,186,63,92,28,24,1,notice?0:1,notice?1:0,0};
 #endif
-  return (WatchPose){58,42,42,158,36,
-    66,28,34,1,notice?0:1,notice?1:0,0};
+  return (WatchPose){60,45,46,155,42,
+    70,28,25,1,notice?0:1,notice?1:0,0};
 }
 
 static inline WatchPose watch_pose_peek(void) {
 #ifdef PBL_ROUND
-  return (WatchPose){130,83,60,130,34,118,28,27,0,0,0,1};
+  return (WatchPose){130,89,60,130,38,120,28,27,0,0,0,1};
 #endif
-  return (WatchPose){100,91,68,100,31,
-    129,28,34,0,0,0,1};
+  return (WatchPose){100,94,68,100,33,
+    132,28,32,0,0,0,1};
 }
 
 static inline WatchPose watch_pose_summary(void) {
