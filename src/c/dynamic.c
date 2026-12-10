@@ -15,7 +15,7 @@
 #include "reading_grid.h"
 #include "split_layout.h"
 #include "generated_clock_glyphs.h"
-#include "generated_body_metrics.h"
+#include "body_text_extents.h"
 #include "font_raster.h"
 #include "music_layout.h"
 #include "native_reading.h"
@@ -336,14 +336,33 @@ static void prv_draw_bitmap(GContext *ctx, const ComplicationSlot *slot,
 
 
 static int prv_round(float number) { return (int)(number < 0 ? number-0.5f : number+0.5f); }
+static size_t prv_body_index(int preferred) {
+  size_t i=BODY_FONT_COUNT-1;
+  while(i&&s_body_points[i]>preferred)--i;
+  return i;
+}
 static int prv_point(int preferred) {
-  for(size_t i=BODY_FONT_COUNT;i>0;--i) if(s_body_points[i-1]<=preferred) return s_body_points[i-1];
-  return s_body_points[0];
+  return s_body_points[prv_body_index(preferred)];
 }
 static GFont prv_body(int point) {
-  point=prv_point(point);
-  for(size_t i=0;i<BODY_FONT_COUNT;++i) if(s_body_points[i]==point) return s_body_fonts[i];
-  return s_body_fonts[0];
+  const size_t i=prv_body_index(point);
+  if(!s_body_fonts[i]) {
+    // All eight sizes remain available. Load only when this window needs
+    // this size for measurement or drawing, then keep it until unload.
+    s_body_fonts[i]=fonts_load_custom_font(resource_get_handle(s_body_resources[i]));
+    s_body_loaded[i]=s_body_fonts[i]!=NULL;
+    if(!s_body_fonts[i])s_body_fonts[i]=fonts_get_system_font(s_body_points[i]>=20?
+        FONT_KEY_GOTHIC_24_BOLD:FONT_KEY_GOTHIC_14_BOLD);
+  }
+  return s_body_fonts[i];
+}
+static void prv_release_body_fonts(void) {
+  for(size_t i=0;i<BODY_FONT_COUNT;++i) {
+    // The SDK handles a custom-load result containing its own built-in
+    // fallback; never pass our explicit system-font fallback to unload.
+    if(s_body_loaded[i])fonts_unload_custom_font(s_body_fonts[i]);
+    s_body_fonts[i]=NULL;s_body_loaded[i]=false;
+  }
 }
 static GSize prv_measure(const char *text,int point) {
   return graphics_text_layout_get_content_size(text,prv_body(point),GRect(0,0,2048,512),
@@ -352,8 +371,10 @@ static GSize prv_measure(const char *text,int point) {
 static void prv_text(GContext *ctx,const char *text,int point,int x,int baseline,
                      int width,GColor color,GTextAlignment alignment) {
   point=prv_point(point);
-  if(width>0&&color.argb!=s_background_color.argb&&body_text_ascent(text,point)>0)
-    prv_note_reading_ink(baseline-body_text_ascent(text,point));
+  if(s_reading_ink_top&&width>0&&color.argb!=s_background_color.argb){
+    const int ascent=body_text_ascent(text,point);
+    if(ascent>0)prv_note_reading_ink(baseline-ascent);
+  }
   graphics_context_set_text_color(ctx,color);
   graphics_draw_text(ctx,text,prv_body(point),GRect(x,baseline-point,width,point+12),
       GTextOverflowModeFill,alignment,NULL);
@@ -831,7 +852,7 @@ static WatchPose prv_reading_pose(WatchPose pose,int height,int *bottom) {
     prv_caption(slot,kind,i,i18n_get_system_locale(),caption,sizeof(caption));
     if(s_grid_drawing&&state!=READING_VALUE&&!caption[0])
       watch_layout_copy_utf8(reading_label(slot,kind,prv_reading_index(i),i18n_get_system_locale()),caption,sizeof(caption));
-    MusicTextMetrics first=prv_music_measure(NULL,text,s_type.secondary);
+    MusicTextMetrics first;
     const char *second=caption;
     bool has_second=caption[0]!=0,overflow=false;
     if(numeric) {
@@ -849,8 +870,9 @@ static WatchPose prv_reading_pose(WatchPose pose,int height,int *bottom) {
       const ReadingNumberLayout fit=s_reading_numbers[i];overflow=fit.overflow;
       first=fit.overflow?prv_music_measure(NULL,reading_overflow_label(i18n_get_system_locale()),s_type.secondary):
           prv_activity_clock_measure(NULL,text,fit.point);
-    } else if(first.width>READING_WIDTH&&!has_second) {
-      second=text;has_second=true;
+    } else {
+      first=prv_music_measure(NULL,text,s_type.secondary);
+      if(first.width>READING_WIDTH&&!has_second){second=text;has_second=true;}
     }
     /* Overflow can wrap just like a text-only value. Reserve its second
      * line before placing the clock/activity, using the same fit as paint. */
@@ -915,8 +937,8 @@ static int prv_reading_text(GContext *ctx,const char *text,int center,const Watc
   if(complete&&!lines.complete)return 0;
   for(int i=0;i<lines.count;++i) {
     const char *line=lines.text[i];
-    const int ascent=body_text_ascent(line,s_type.secondary);
-    const int descent=body_text_descent(line,s_type.secondary);
+    const BodyTextExtents ink=body_text_extents(line,s_type.secondary);
+    const int ascent=ink.ascent,descent=ink.descent;
     const int baseline=i?second:prv_round(p->row_y+(ascent-descent)/2.0f);
     if(baseline+descent>prv_reading_height()-2)return 0;
     prv_text(ctx,line,s_type.secondary,center-READING_WIDTH/2,baseline,
@@ -964,7 +986,8 @@ static void prv_draw_reading(GContext *ctx,unsigned index,const WatchPose *p) {
       if(layout.icon) {prv_draw_symbol(ctx,slot,prv_round(x+icon_size/2.0f),prv_round(p->row_y),icon_size,kind);x+=icon_size+READING_ICON_GAP;}
       MusicTextMetrics ink=prv_activity_clock_measure(NULL,number,layout.point);
       if(!layout.unit_below&&parts.unit[0]) {
-        const int ascent=body_text_ascent(parts.unit,s_type.secondary),descent=body_text_descent(parts.unit,s_type.secondary);
+        const BodyTextExtents unit_ink=body_text_extents(parts.unit,s_type.secondary);
+        const int ascent=unit_ink.ascent,descent=unit_ink.descent;
         if(ascent>ink.ascent)ink.ascent=ascent;
         if(descent>ink.descent)ink.descent=descent;
       }
@@ -1162,8 +1185,8 @@ static void prv_draw_background(Layer *layer,GContext *ctx) {
 }
 static MusicTextMetrics prv_music_measure(void *context,const char *text,int point) {
   (void)context;point=prv_point(point);
-  return (MusicTextMetrics){prv_measure(text,point).w,body_text_ascent(text,point),
-      body_text_descent(text,point)};
+  const BodyTextExtents ink=body_text_extents(text,point);
+  return (MusicTextMetrics){prv_measure(text,point).w,ink.ascent,ink.descent};
 }
 static void prv_activity_reset(void) {
   s_native->activity_identity[0]=0;
@@ -1968,12 +1991,6 @@ static void prv_window_load(Window *window) {
   window_set_background_color(window,s_background_color);
   s_window_layer=window_get_root_layer(window);
   const GRect bounds=layer_get_bounds(s_window_layer);
-  for(size_t i=0;i<BODY_FONT_COUNT;++i) {
-    s_body_fonts[i]=fonts_load_custom_font(resource_get_handle(s_body_resources[i]));
-    s_body_loaded[i]=s_body_fonts[i]!=NULL;
-    if(!s_body_fonts[i])s_body_fonts[i]=fonts_get_system_font(s_body_points[i]>=20?
-        FONT_KEY_GOTHIC_24_BOLD:FONT_KEY_GOTHIC_14_BOLD);
-  }
   s_background_layer=layer_create(bounds);
   layer_set_update_proc(s_background_layer,prv_draw_background);
   layer_add_child(s_window_layer,s_background_layer);
@@ -1989,10 +2006,7 @@ static void prv_window_unload(Window *window) {
   (void)window;unobstructed_area_service_unsubscribe();prv_cancel_motion();prv_private_clear();
   layer_destroy(s_context_layer);layer_destroy(s_background_layer);
   s_context_layer=NULL;s_background_layer=NULL;s_window_layer=NULL;
-  for(size_t i=0;i<BODY_FONT_COUNT;++i) {
-    if(s_body_loaded[i])fonts_unload_custom_font(s_body_fonts[i]);
-    s_body_fonts[i]=NULL;s_body_loaded[i]=false;
-  }
+  prv_release_body_fonts();
 }
 /* Keep initialization scratch off the event-loop stack. */
 __attribute__((noinline))

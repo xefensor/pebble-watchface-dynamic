@@ -23,6 +23,119 @@ def callback(source, name):
 
 
 class NativeLifecycleTests(unittest.TestCase):
+    def test_body_fonts_load_on_first_use_and_release_only_owned_handles(self):
+        source = (ROOT / 'src/c/dynamic.c').read_text()
+        names = ['prv_body_index', 'prv_point', 'prv_body', 'prv_release_body_fonts',
+                 'prv_window_load', 'prv_window_unload']
+        functions = '\n'.join(callback(source, name) for name in names)
+        resources = re.search(
+            r'static const uint8_t s_body_resources\[BODY_FONT_COUNT\] = \{[^}]+\};',
+            source).group()
+        points = re.search(r'static const uint8_t s_body_points\[\] = \{[^}]+\};',
+                           source).group()
+        harness = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#define BODY_FONT_COUNT 8
+#define FACE_WIDTH 200
+#define FONT_KEY_GOTHIC_24_BOLD "24-bold"
+#define FONT_KEY_GOTHIC_14_BOLD "14-bold"
+typedef int *GFont;
+static GFont s_body_fonts[BODY_FONT_COUNT];
+static bool s_body_loaded[BODY_FONT_COUNT];
+enum {
+  RESOURCE_ID_FONT_BODY_14, RESOURCE_ID_FONT_BODY_16, RESOURCE_ID_FONT_BODY_20,
+  RESOURCE_ID_FONT_BODY_22, RESOURCE_ID_FONT_BODY_24, RESOURCE_ID_FONT_BODY_26,
+  RESOURCE_ID_FONT_BODY_28, RESOURCE_ID_FONT_BODY_32
+};
+static int font_handles[BODY_FONT_COUNT], fallback14, fallback24, sdk_fallback;
+static unsigned loads[BODY_FONT_COUNT], frees[BODY_FONT_COUNT], open_handles;
+static unsigned fallback_loads, sdk_fallback_releases;
+static unsigned resource_get_handle(unsigned resource){return resource;}
+static GFont fonts_load_custom_font(unsigned resource){
+  assert(resource<BODY_FONT_COUNT);
+  ++loads[resource];
+  if(resource==RESOURCE_ID_FONT_BODY_32)return NULL;
+  if(resource==RESOURCE_ID_FONT_BODY_28)return &sdk_fallback;
+  ++open_handles;
+  return &font_handles[resource];
+}
+static GFont fonts_get_system_font(const char *key){
+  ++fallback_loads;
+  return !strcmp(key,FONT_KEY_GOTHIC_24_BOLD)?&fallback24:&fallback14;
+}
+static void fonts_unload_custom_font(GFont font){
+  assert(font&&font!=&fallback14&&font!=&fallback24);
+  if(font==&sdk_fallback){++sdk_fallback_releases;return;}
+  assert(font>=font_handles&&font<font_handles+BODY_FONT_COUNT);
+  ++frees[font-font_handles];--open_handles;
+}
+typedef int Window,Layer,GRect;
+typedef struct {void (*will_change)(void),(*change)(void),(*did_change)(void);} UnobstructedAreaHandlers;
+static Layer layer;
+static Layer *s_window_layer,*s_context_layer,*s_background_layer;
+static int s_background_color;
+static bool s_context_geometry_valid;
+#define GRect(...) (0)
+static void prv_sync_gesture(void){}
+static void prv_update_clock(void){}
+static void prv_unobstructed_area_will_change(void){}
+static void prv_unobstructed_area_change(void){}
+static void prv_unobstructed_area_did_change(void){}
+static void prv_draw_background(void){}
+static void prv_draw_context(void){}
+static void prv_cancel_motion(void){}
+static void prv_private_clear(void){}
+static void window_set_background_color(Window *w,int c){(void)w;(void)c;}
+static Layer *window_get_root_layer(Window *w){(void)w;return &layer;}
+static GRect layer_get_bounds(Layer *l){(void)l;return 0;}
+static Layer *layer_create(GRect b){(void)b;return &layer;}
+static void layer_set_update_proc(Layer *l,void (*cb)(void)){(void)l;(void)cb;}
+static void layer_add_child(Layer *p,Layer *c){(void)p;(void)c;}
+static void layer_set_clips(Layer *l,bool c){(void)l;(void)c;}
+static void layer_destroy(Layer *l){(void)l;}
+static void unobstructed_area_service_subscribe(UnobstructedAreaHandlers h,void *c){(void)h;(void)c;}
+static void unobstructed_area_service_unsubscribe(void){}
+'''
+        harness += points + '\n' + resources + '\n' + functions
+        harness += r'''
+int main(void){
+  (void)prv_sync_gesture;(void)s_context_geometry_valid;
+  Window window=0;
+  prv_window_load(&window); // The stub clock exposes setup before first render.
+  assert(!open_handles&&!fallback_loads);
+  for(unsigned i=0;i<BODY_FONT_COUNT;++i)assert(!loads[i]&&!s_body_fonts[i]);
+  assert(prv_point(-1)==14&&prv_point(15)==14&&prv_point(100)==32);
+  for(unsigned i=0;i<100;++i){
+    assert(prv_body(20)==&font_handles[2]);
+    assert(prv_body(19)==&font_handles[1]);
+  }
+  assert(open_handles==2&&loads[1]==1&&loads[2]==1);
+  // Preserve the SDK's own fallback and our explicit NULL/error fallback.
+  assert(prv_body(31)==&sdk_fallback&&prv_body(28)==&sdk_fallback&&loads[6]==1);
+  assert(prv_body(32)==&fallback24&&prv_body(100)==&fallback24&&loads[7]==1);
+  assert(fallback_loads==1&&open_handles==2);
+  prv_window_unload(&window);
+  assert(!open_handles&&frees[1]==1&&frees[2]==1&&sdk_fallback_releases==1);
+  for(unsigned i=0;i<BODY_FONT_COUNT;++i)assert(!s_body_fonts[i]&&!s_body_loaded[i]);
+  prv_window_load(&window);
+  assert(!open_handles&&loads[1]==1);
+  assert(prv_body(16)==&font_handles[1]&&loads[1]==2);
+  prv_window_unload(&window);
+  assert(!open_handles&&frees[1]==2&&sdk_fallback_releases==1);
+}
+'''
+        with tempfile.TemporaryDirectory() as work:
+            source_path = Path(work) / 'body_fonts.c'
+            binary = Path(work) / 'body_fonts'
+            source_path.write_text(harness)
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Wextra',
+                            '-Werror', str(source_path), '-o', str(binary)], check=True)
+            subprocess.run([str(binary)], check=True)
+
     def test_native_reads_leave_live_activity_sources_and_expiry_timer_alone(self):
         source = (ROOT / 'src/c/dynamic.c').read_text()
         names = ['prv_schedule_context_expiry', 'prv_request_complications',

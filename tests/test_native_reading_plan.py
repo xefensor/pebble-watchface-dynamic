@@ -35,6 +35,7 @@ static struct {int secondary,date;} s_type={26,26};
 static char s_time_buffer[]="13:05",s_numeric_date_buffer[]="1.11.",s_compact_date_buffer[]="SUN 1.11.";
 static ReadingNumberLayout s_reading_numbers[2];
 static bool measured_second,caption,wide=true;
+static unsigned value_measurements,date_measurements;
 static ReadingState slot_state=READING_VALUE;
 static unsigned prv_reading_index(unsigned i){return i;}
 static const char *reading_label(const ComplicationSlot *s,unsigned k,unsigned i,const char *l){(void)s;(void)k;(void)i;(void)l;return "TEMP";}
@@ -51,10 +52,13 @@ static const char *reading_state_label(ReadingState s,const char *l){(void)s;(vo
 static bool reading_parts(const char *s,ReadingParts *p){snprintf(p->number,sizeof(p->number),"%s",s);p->unit[0]=0;return true;}
 static unsigned reading_semantic(const ComplicationSlot *s,const ReadingParts *p,bool n){(void)s;(void)p;(void)n;return 0;}
 static void prv_caption(const ComplicationSlot *s,unsigned k,unsigned i,const char *l,char *out,size_t cap){(void)s;(void)k;(void)i;(void)l;snprintf(out,cap,"%s",caption?"TEMP":"");}
-static MusicTextMetrics prv_music_measure(void *c,const char *t,int p){(void)c;(void)p;return (MusicTextMetrics){!strcmp(t,"Too long")&&wide?100:20,18,5};}
+static MusicTextMetrics prv_music_measure(void *c,const char *t,int p){(void)c;(void)p;
+  if(!strcmp(t,"1234567890"))++value_measurements;
+  if(!strcmp(t,s_numeric_date_buffer)||!strcmp(t,s_compact_date_buffer))++date_measurements;
+  return (MusicTextMetrics){!strcmp(t,"Too long")&&wide?100:20,18,5};}
 static void reading_native_number(const char *s,char *out,size_t cap){snprintf(out,cap,"%s",s);}
 static const char *reading_overflow_label(const char *l){(void)l;return "Too long";}
-static MusicTextMetrics prv_activity_clock_measure(void *c,const char *t,int p){return prv_music_measure(c,t,p);}
+static MusicTextMetrics prv_activity_clock_measure(void *c,const char *t,int p){(void)c;(void)t;(void)p;return (MusicTextMetrics){20,18,5};}
 static Size prv_measure(const char *t,int p){(void)t;(void)p;return (Size){10};}
 static float prv_vector_width(const char *t,float p){(void)t;(void)p;return 60;}
 static bool reading_is_aged(const ComplicationSlot *s,time_t n){(void)s;(void)n;return false;}
@@ -71,6 +75,7 @@ int main(void){
  wide=false;CALL;assert(!measured_second);
  wide=true;s_reading_numbers[0].overflow=false;CALL;assert(!measured_second);
  caption=true;CALL;assert(measured_second);
+ assert(!value_measurements); /* Numeric outlines never need unused body metrics. */
  caption=false;slot_state=0;s_grid=s_grid_drawing=true;CALL;assert(measured_second);
 
  return 0;
