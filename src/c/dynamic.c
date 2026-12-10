@@ -120,6 +120,7 @@ typedef struct {
   MediaTransition media_motion;
   ActivityNavigation navigation;
   WatchPose pose,pose_from,pose_target;
+  FontRasterWork clock_raster_work;
 } NativeState;
 static NativeState *s_native;
 #define s_core (s_native->core)
@@ -499,10 +500,14 @@ static bool prv_raster_glyph(ClockPaint *paint,const ClockGlyph *glyph,
         prv_round((baseline-p.y*scale)*FONT_RASTER_ONE)};
     }
   }
-  const FontRasterScratch scratch={s_clock_coverage,sizeof(s_clock_coverage),
+  FontRasterWork *work=&s_native->clock_raster_work;
+  work->points=s_clock_raster_points;work->point_count=at;
+  work->contours=s_clock_raster_contours;work->contour_count=glyph->contour_count;
+  work->width=FACE_WIDTH;work->height=FULL_LAYOUT_HEIGHT;
+  work->scratch=(FontRasterScratch){s_clock_coverage,sizeof(s_clock_coverage),
       s_clock_intersections,CLOCK_GLYPH_MAX_POINTS};
-  return font_raster_rows(s_clock_raster_points,at,s_clock_raster_contours,
-      glyph->contour_count,FACE_WIDTH,FULL_LAYOUT_HEIGHT,scratch,prv_clock_row,paint);
+  work->draw_row=prv_clock_row;work->context=paint;
+  return font_raster_sweep(work);
 }
 static void prv_vector(GContext *ctx,const char *text,float x,float baseline,float point,GColor color) {
   ClockPaint paint={.ctx=ctx};
@@ -546,9 +551,22 @@ static WatchPose prv_full_pose(void) {
   if(s_grid){pose.clock_y-=6;pose.number_size=28;pose.row_y=reading_grid_row(reading_grid_secondary(s_type.secondary),0);}
   return pose;
 }
+static int prv_pose_height(void) {
+  return s_window_layer?layer_get_unobstructed_bounds(s_window_layer).size.h:FULL_LAYOUT_HEIGHT;
+}
+static WatchPose prv_pose_at_height(int height) {
+  return watch_pose_at_height(s_pose,height);
+}
+static WatchPose prv_fit_pose(WatchPose pose,int height) {
+  return prv_reading_pose(pose,height,NULL);
+}
+/* Visibility and Peek depend only on pose blend fields, never on text fit. */
+static WatchPose prv_unfitted_pose(void) {
+  return prv_pose_at_height(prv_pose_height());
+}
 static WatchPose prv_current_pose(void) {
-  const int height=s_window_layer ? layer_get_unobstructed_bounds(s_window_layer).size.h : FULL_LAYOUT_HEIGHT;
-  return prv_reading_pose(watch_pose_at_height(s_pose,height),height,NULL);
+  const int height=prv_pose_height();
+  return prv_fit_pose(prv_pose_at_height(height),height);
 }
 static void prv_private_clear(void) {
   prv_cancel_motion();
@@ -632,10 +650,12 @@ static void prv_apply_unobstructed_layout(void) {
 }
 static void prv_sync_layers(void) {
   if(!s_app_focused || !s_background_layer || !s_context_layer) return;
-  const WatchPose p=prv_current_pose();
-  const float reveal=watch_smooth((watch_context_visibility(p)-0.72f)/0.28f);
+  const int surface_height=prv_pose_height();
+  const WatchPose unfitted=prv_pose_at_height(surface_height);
+  const float reveal=watch_smooth((watch_context_visibility(unfitted)-0.72f)/0.28f);
   int top=86;
-  if(s_layout_active||p.peek>0) {
+  if(s_layout_active||unfitted.peek>0) {
+    const WatchPose p=prv_fit_pose(unfitted,surface_height);
     // Keep incoming activity ink below the moving reading group. Offset the
     // bounds by the same amount so clipping does not move its final geometry.
     const float bottom=p.row_y+(prv_activity_top()>86?p.label_y+8:p.number_size*0.5f+6);
@@ -1440,7 +1460,7 @@ static void prv_activity_clock_schedule(void) {
   const PavCard *card=prv_primary_activity();bool needed=false;
   if(card&&s_app_focused&&s_window_layer&&!s_peek_transition&&!s_layout_active&&!s_slide_active&&
       layer_get_unobstructed_bounds(s_window_layer).size.h>=FULL_LAYOUT_HEIGHT&&
-      watch_context_visibility(prv_current_pose())>0.72f) {
+      watch_context_visibility(s_pose)>0.72f) {
     prv_prepare_activity(card,(uint32_t)time(NULL),&s_native->activity_plan);
     needed=s_native->activity_plan.needs_tick;
   }
@@ -1583,7 +1603,7 @@ static void prv_presentation_refresh(void *context) {
   if(!s_phone_connected||!s_transport_ready){prv_suspend_presentation();return;}
   if(!s_app_focused)return;
   const PavCard *card=prv_primary_activity();
-  const WatchPose pose=prv_current_pose();
+  const WatchPose pose=prv_unfitted_pose();
   const ActivityPlan *plan=&s_native->activity_plan;
   const uint32_t now=(uint32_t)time(NULL);
   // A heartbeat confirms the last actual draw only while its exact plan is
@@ -1620,7 +1640,7 @@ static void prv_note_presentation(const PavCard *card,bool stable) {
     s_presentation_timer=app_timer_register(ACTIVITY_NAV_REFRESH_SECONDS*1000,prv_presentation_refresh,NULL);
 }
 static void prv_draw_context(Layer *layer,GContext *ctx) {
-  (void)layer;const WatchPose p=prv_current_pose();
+  (void)layer;const WatchPose p=prv_unfitted_pose();
   const float reveal=watch_smooth((watch_context_visibility(p)-0.72f)/0.28f);
   const int y=-86+prv_round(22*(1-reveal)+65*watch_clamp(p.peek));
   const PavCard *activity=prv_primary_activity();
@@ -1805,7 +1825,7 @@ static void prv_display_apply(const DisplayPreferences *v){
 static uint8_t prv_reading_mask(void){uint8_t mask=0;for(unsigned i=0;i<COMPLICATION_SLOT_COUNT;++i)if(complication_is_selected(&s_complications.slots[i]))mask|=(1u<<i);return mask;}
 static void prv_shake(AccelAxisType axis,int32_t direction){
  (void)axis;(void)direction;const uint32_t now=prv_millis();
- if(!s_shake||!reading_page_gesture(now,s_gesture_at,s_gesture_seen,s_app_focused,s_peek_transition||prv_current_pose().peek>0))return;
+ if(!s_shake||!reading_page_gesture(now,s_gesture_at,s_gesture_seen,s_app_focused,s_peek_transition||prv_unfitted_pose().peek>0))return;
  s_gesture_seen=true;s_gesture_at=now;unsigned next=reading_page_next(prv_reading_mask(),s_reading_page);
  if(next==s_reading_page)return;
  s_reading_page=next;

@@ -310,7 +310,11 @@ static const PavCard *prv_primary_activity(void){return selected;}
 static int activity_top=86;
 static int prv_activity_top(void){return activity_top;}
 static WatchPose prv_full_pose(void){return selected?watch_pose_context(false):watch_pose_idle();}
-static WatchPose prv_current_pose(void){return watch_pose_at_height(s_pose,unobstructed);}
+static unsigned pose_fittings;
+static int prv_pose_height(void){return unobstructed;}
+static WatchPose prv_pose_at_height(int height){return watch_pose_at_height(s_pose,height);}
+static WatchPose prv_fit_pose(WatchPose pose,int height){(void)height;++pose_fittings;return pose;}
+static WatchPose prv_unfitted_pose(void){return prv_pose_at_height(prv_pose_height());}
 static GRect layer_get_unobstructed_bounds(Layer *layer){(void)layer;return GRect(0,0,200,unobstructed);}
 static void layer_mark_dirty(Layer *layer){if(layer==&background)++dirty_background;else if(layer==&context)++dirty_context;}
 static void layer_set_frame(Layer *layer,GRect rect){(void)layer;frame_y=rect.origin.y;frame_height=rect.size.h;++geometry;}
@@ -356,7 +360,10 @@ int main(void){
   assert(s_app_focused&&!s_layout_active&&!s_slide_active);
   assert(dirty_context&&dirty_background&&geometry&&prunes==2);
   assert(s_time_buffer[0]&&s_numeric_date_buffer[0]);
+  const unsigned before_fit=pose_fittings;
   prv_draw_context(&context,NULL);assert(reports==1&&s_native->activity_plan.cache.drawn);
+  assert(pose_fittings==before_fit); /* Presentation/draw routing do not fit readings. */
+  prv_sync_layers();assert(pose_fittings==before_fit); /* Stable full-height clip. */
   s_native->activity_plan.layout.top=activity_top;
   s_native->activity_plan.cache=(ActivityPlanCache){selected,locale,(uint32_t)now,(uint32_t)now+300,true,true,false,true};
   reset_counts();now+=60;prv_update_clock();assert(dirty_background==1&&!dirty_context&&!geometry);
@@ -403,9 +410,9 @@ int main(void){
   /* Native Peek follows actual height, without an independent timer/replay. */
   unobstructed=220;prv_apply_unobstructed_layout();
   assert(!s_layout_active&&!s_slide_active&&!s_motion_timer);
-  const WatchPose peek_part=prv_current_pose();assert(peek_part.peek>0&&peek_part.peek<1);
+  const WatchPose peek_part=prv_unfitted_pose();assert(peek_part.peek>0&&peek_part.peek<1);
   prv_draw_context(&context,NULL);assert(!s_native->activity_plan.cache.drawn);
-  unobstructed=171;assert(prv_current_pose().peek==1);
+  unobstructed=171;assert(prv_unfitted_pose().peek==1);
   unobstructed=228;prv_apply_unobstructed_layout();assert(!s_slide_active&&!s_layout_active);
   /* Expired content disappears immediately even while header returns idle. */
   selected=NULL;prv_context_expired(NULL);assert(!s_slide_active&&s_pose_target.context==0);
