@@ -255,7 +255,7 @@ int main(void){
 
     def test_actual_callbacks_cancel_covered_work_and_reconcile_without_replaying_motion(self):
         source = (ROOT / 'src/c/dynamic.c').read_text()
-        names = ['prv_dirty', 'prv_cancel_motion', 'prv_motion_frame', 'prv_schedule_motion',
+        names = ['prv_dirty', 'prv_cancel_motion', 'prv_advance_motion_clock', 'prv_motion_frame', 'prv_schedule_motion',
                  'prv_apply_unobstructed_layout', 'prv_sync_layers',
                  'prv_activity_clock_tick', 'prv_context_expired',
                  'prv_focus_will_change', 'prv_focus_did_change',
@@ -293,7 +293,9 @@ static bool s_app_focused=true,s_animations_enabled=true,s_peek_transition,s_lay
 static WatchPose s_pose,s_pose_from,s_pose_target;
 static int unobstructed=228,frame_y,frame_height;
 static float s_slide_amount=1;
-static uint32_t s_layout_started,s_slide_started,millis,last_interval;
+typedef struct { uint32_t sampled, elapsed; } MotionClock;
+static MotionClock s_layout_clock,s_slide_clock;
+static uint32_t millis,last_interval;
 static int prv_round(float value){return (int)(value+0.5f);}
 static PavCard card,*selected=&card;
 static bool s_phone_connected=true,s_use_12_hour;
@@ -380,34 +382,48 @@ int main(void){
   reset_counts();prv_apply_unobstructed_layout();assert(!s_slide_active);
   ++card.visual_token[0];millis=100;prv_apply_unobstructed_layout();
   assert(s_slide_active&&s_slide_amount==0&&last_interval==33);
-  const uint32_t incoming=s_slide_started;
+  const uint32_t incoming=s_slide_clock.sampled;
   prv_draw_context(&context,NULL);assert(!s_native->activity_plan.cache.drawn);
   millis=incoming+115;prv_motion_frame(NULL);assert(s_slide_amount>0&&s_slide_amount<1);
-  prv_apply_unobstructed_layout();assert(s_slide_started==incoming);
+  prv_apply_unobstructed_layout();assert(s_slide_clock.sampled==incoming+115&&s_slide_clock.elapsed==115);
   reset_counts();millis=incoming+231;prv_motion_frame(NULL);
   assert(!s_slide_active&&s_slide_amount==1);
   assert(dirty_context==1&&!dirty_background&&!geometry&&scheduled==1);
   prv_draw_context(&context,NULL);assert(stable_reports==1);
   strcpy(card.id,"replacement");prv_apply_unobstructed_layout();assert(s_slide_active);
-  millis=s_slide_started+231;prv_motion_frame(NULL);
+  millis=s_slide_clock.sampled+231;prv_motion_frame(NULL);
   // If item motion outlives layout motion, the upper layer must still
   // paint the exact layout endpoint, not leave the previous moving frame.
-  millis+=260;s_layout_started=millis-250;s_slide_started=millis-50;
+  millis+=260;s_layout_clock=(MotionClock){millis-250,0};s_slide_clock=(MotionClock){millis-50,0};
   s_layout_active=s_slide_active=true;reset_counts();prv_motion_frame(NULL);
   assert(!s_layout_active&&s_slide_active&&dirty_background==1&&dirty_context==1);
   prv_cancel_motion();
   /* Idle/activity transitions interpolate the complete pose over250ms. */
-  selected=NULL;prv_apply_unobstructed_layout();millis=s_layout_started+250;prv_motion_frame(NULL);
+  selected=NULL;prv_apply_unobstructed_layout();millis=s_layout_clock.sampled+250;prv_motion_frame(NULL);
   assert(s_pose.context==0);selected=&card;millis+=10;reset_counts();prv_apply_unobstructed_layout();
   assert(s_layout_active&&s_pose.context==0&&s_pose_target.context==1&&last_interval==33);
-  const uint32_t started=s_layout_started;
+  const uint32_t started=s_layout_clock.sampled;
   s_native->activity_plan.layout.main.count=1;prv_draw_context(&context,NULL);assert(!stable_reports);
   millis=started+125;prv_motion_frame(NULL);assert(s_pose.context==0.5f&&s_pose.clock_y>42&&s_pose.clock_y<110);
-  prv_apply_unobstructed_layout();assert(s_layout_started==started);
+  prv_apply_unobstructed_layout();assert(s_layout_clock.sampled==started+125&&s_layout_clock.elapsed==125);
   millis=started+250;prv_motion_frame(NULL);assert(!s_layout_active&&s_pose.context==1&&frame_y==86&&frame_height==142);
   prv_draw_context(&context,NULL);assert(stable_reports==1&&s_native->activity_plan.cache.drawn);
   const unsigned settled=registrations,paints=dirty_context;prv_motion_frame(NULL);
   assert(registrations==settled&&dirty_context==paints);
+  /* A backwards fractional-wall-clock jump and its forward correction
+     cannot consume a 231ms slide or move either transition backwards. */
+  millis=2980;
+  ++card.visual_token[0];prv_apply_unobstructed_layout();assert(s_slide_active);
+  s_layout_clock=(MotionClock){millis,0};s_layout_active=true;
+  s_pose_from=watch_pose_idle();s_pose_target=watch_pose_context(false);
+  millis=2013;prv_motion_frame(NULL);
+  const float first_slide=s_slide_amount,first_layout=s_pose.context;
+  assert(first_slide>0&&first_slide<1&&first_layout>0&&first_layout<1);
+  millis=3046;prv_motion_frame(NULL);
+  assert(s_slide_active&&s_layout_active&&s_slide_amount>first_slide&&s_pose.context>first_layout);
+  assert(s_slide_clock.elapsed==66&&s_layout_clock.elapsed==66);
+  for(unsigned i=0;i<6;++i){millis+=33;prv_motion_frame(NULL);}
+  assert(!s_slide_active&&!s_layout_active&&s_pose.context==1&&s_slide_amount==1);
   /* Native Peek follows actual height, without an independent timer/replay. */
   unobstructed=220;prv_apply_unobstructed_layout();
   assert(!s_layout_active&&!s_slide_active&&!s_motion_timer);

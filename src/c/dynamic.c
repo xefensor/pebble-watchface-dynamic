@@ -184,7 +184,8 @@ static const uint8_t s_body_resources[BODY_FONT_COUNT] = {RESOURCE_ID_FONT_BODY_
   RESOURCE_ID_FONT_BODY_16,RESOURCE_ID_FONT_BODY_20,RESOURCE_ID_FONT_BODY_22,
   RESOURCE_ID_FONT_BODY_24,RESOURCE_ID_FONT_BODY_26,RESOURCE_ID_FONT_BODY_28,RESOURCE_ID_FONT_BODY_32};
 static bool s_pose_ready, s_layout_active, s_slide_active, s_peek_transition;
-static uint32_t s_layout_started, s_slide_started;
+typedef struct { uint32_t sampled, elapsed; } MotionClock;
+static MotionClock s_layout_clock,s_slide_clock;
 static float s_slide_amount=1;
 static bool s_private_rebaseline,s_plain_live_readings,s_reading_cache_write_failed;
 static bool s_format_reply_pending,s_outbox_format_only,s_outbox_presentation,s_transport_ready;
@@ -823,6 +824,15 @@ static void prv_private_clear(void) {
   prv_cancel_motion();
   prv_activity_reset();memset(&s_native->activity_plan,0,sizeof(s_native->activity_plan));
 }
+static uint32_t prv_advance_motion_clock(MotionClock *clock,uint32_t now) {
+  const uint32_t interval=now-clock->sampled;
+  clock->sampled=now;
+  // AppTimer uses relative delays; time_ms reports wall time and can jump.
+  // Count one normal frame on a clock discontinuity instead of jumping to
+  // the end or waiting for the UTC clock to catch up.
+  clock->elapsed+=interval>=MOTION_FRAME_MS&&interval<=500?interval:MOTION_FRAME_MS;
+  return clock->elapsed;
+}
 static void prv_motion_frame(void *context) {
   (void)context;s_motion_timer=NULL;
   if(!s_app_focused){prv_cancel_motion();s_pose=s_pose_target;return;}
@@ -830,12 +840,12 @@ static void prv_motion_frame(void *context) {
   const bool layout_was_moving=s_layout_active;
   const uint32_t now=prv_millis();
   if(s_layout_active) {
-    const float t=watch_clamp((now-s_layout_started)/(float)LAYOUT_DURATION_MS);
+    const float t=watch_clamp(prv_advance_motion_clock(&s_layout_clock,now)/(float)LAYOUT_DURATION_MS);
     s_pose=watch_pose_between(s_pose_from,s_pose_target,watch_ease_in_out(t));
     if(t>=1) { s_pose=s_pose_target;s_layout_active=false; }
   }
   if(s_slide_active) {
-    const float progress=(now-s_slide_started)/(float)INCOMING_DURATION_MS;
+    const float progress=prv_advance_motion_clock(&s_slide_clock,now)/(float)INCOMING_DURATION_MS;
     s_slide_amount=watch_incoming(progress);
     if(progress>=1){s_slide_active=false;s_slide_amount=1;prv_end_media_slide();}
   }
@@ -877,7 +887,7 @@ static void prv_apply_unobstructed_layout(void) {
   if(replaced&&motion) {
     prv_media_replaced(activity);
     s_native->activity_plan.cache.drawn=false;
-    s_slide_active=true;s_slide_amount=0;s_slide_started=prv_millis();
+    s_slide_active=true;s_slide_amount=0;s_slide_clock=(MotionClock){prv_millis(),0};
   }
   if(!activity){s_slide_active=false;prv_clear_media_motion();s_native->activity_identity[0]=0;}
   else {
@@ -890,7 +900,7 @@ static void prv_apply_unobstructed_layout(void) {
   if(layout_changed)s_native->activity_plan.cache.drawn=false;
   if(!s_pose_ready) {s_pose=s_pose_from=s_pose_target=target;s_pose_ready=true;}
   else if(memcmp(&target,&s_pose_target,sizeof(target))!=0) {
-    s_pose_from=s_pose;s_pose_target=target;s_layout_started=prv_millis();s_layout_active=motion;
+    s_pose_from=s_pose;s_pose_target=target;s_layout_clock=(MotionClock){prv_millis(),0};s_layout_active=motion;
     if(!motion)s_pose=target;
   }
   if(!motion) {prv_cancel_motion();s_pose=s_pose_target;}
