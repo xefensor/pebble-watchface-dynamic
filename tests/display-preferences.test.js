@@ -10,11 +10,11 @@ function rig(initial){
 function selected(extra){return Object.assign({},state.defaults,{[state.preferencesKey]:{order:[],hidden:[]}},extra);}
 function saved(extra){return {'clay-settings':JSON.stringify(selected(extra))};}
 function frame(rig,index){return rig.sent[index===undefined?rig.sent.length-1:index].payload.DISPLAY_PREFERENCES;}
-test('wire validates all twenty-one fields and preserves exact legacy RGBs',()=>{
+test('wire validates all twenty-two fields and preserves exact legacy RGBs',()=>{
  const choices=selected({BACKGROUND_COLOR:0x123456,NIGHT_ACCENT_COLOR:0xabcdef,TEXT_SIZE:3,APPEARANCE_MODE:0,MANUAL_APPEARANCE:1});
  const v=display.values(choices),bytes=display.encode(v,0xffffffff,0,true),decoded=display.decode(bytes);
- assert.deepEqual(decoded,{values:v,revision:0xffffffff,status:0,hello:true});assert.equal(bytes.length,92);
- for(const [i,n] of [[0,0x1000000],[6,13],[7,2],[9,3],[10,4],[11,3],[12,2],[13,2],[14,3],[15,2],[16,2],[17,0x1000000]]){const invalid=v.slice();invalid[i]=n;assert.equal(display.decode(display.encode(invalid,1)),null);}
+ assert.deepEqual(decoded,{values:v,revision:0xffffffff,status:0,hello:true});assert.equal(bytes.length,96);
+ for(const [i,n] of [[0,0x1000000],[6,13],[7,2],[9,3],[10,4],[11,3],[12,2],[13,2],[14,3],[15,2],[16,2],[17,0x1000000],[21,2]]){const invalid=v.slice();invalid[i]=n;assert.equal(display.decode(display.encode(invalid,1)),null);}
  assert.equal(display.decode(bytes.slice(1)),null);assert.equal(display.next(0xffffffff),1);
 });
 test('legacy Quiet Time migrates independently of the stored day and night palettes',()=>{
@@ -73,7 +73,7 @@ test('all supported legacy Quiet Time boolean encodings preserve the selected mo
  }
 });
 
-test('v1 frames retain their exact codec and cannot confirm a v2 snapshot',()=>{
+test('v1 frames retain their exact codec and cannot confirm a v3 snapshot',()=>{
  const r=rig(saved({SCREEN_SPLIT:true}));r.controller.reconcile(true);
  const legacy=display.encode(display.values(selected()).slice(0,13),display.decode(frame(r)).revision);
  assert.equal(legacy.length,60);assert.equal(display.decode(legacy).values.length,13);
@@ -113,4 +113,33 @@ test('initial display delivery reuses reconciled settings, but a delayed retry r
  r.sent[0].failure();r.run();
  assert.equal(settingsReads,3);assert.equal(r.sent.length,2);
  assert.deepEqual(frame(r,0),frame(r,1));
+});
+
+test('date format is optional in old settings and a legacy receipt cannot confirm it',()=>{
+ const old=selected({BACKGROUND_COLOR:0x123456});delete old.DATE_FORMAT;
+ const defaults=rig({'clay-settings':JSON.stringify(old)});
+ assert.equal(state.read(defaults.storage).DATE_FORMAT,0);
+ assert.ok(state.save(defaults.storage,old).ok);
+ assert.equal(state.save(defaults.storage,selected({DATE_FORMAT:2})).ok,false);
+ assert.equal(state.save(defaults.storage,selected({DATE_FORMAT:true})).ok,false);
+ const r=rig(saved({DATE_FORMAT:1}));assert.ok(r.controller.reconcile(true));
+ const request=frame(r),decoded=display.decode(request);
+ assert.equal(decoded.values[21],1);
+ const v2=display.encode(decoded.values.slice(0,21),decoded.revision);
+ assert.equal(v2.length,92);assert.equal(display.decode(v2).values.length,21);
+ assert.equal(r.controller.receive(v2),false);assert.equal(r.controller.status().delivery.applied,false);
+ assert.ok(r.controller.receive(request));
+ const reopened=create({storage:r.storage}).status();
+ assert.equal(reopened.settings.DATE_FORMAT,1);assert.equal(reopened.delivery.applied,true);
+});
+test('date control and both examples are localized in every shipped language',()=>{
+ const config=require('../src/common/settings-config'),i18n=require('../src/pkjs/localization');
+ for(const language of i18n.languages){
+  const words=i18n.settingsStrings(language),page=config(selected({DATE_FORMAT:1}),language);
+  const control=page.config.flatMap(item=>item.items||[]).find(item=>item.messageKey==='DATE_FORMAT');
+  assert.equal(control.defaultValue,1);assert.equal(control.serializeValueAs,'integer');
+  assert.equal(control.label,words.dateFormat);
+  assert.deepEqual(control.options.map(option=>[option.label,option.value]),[[words.dateDayMonth,0],[words.dateMonthDay,1]]);
+  if(language!=='en')assert.notEqual(control.label,'Date format');
+ }
 });

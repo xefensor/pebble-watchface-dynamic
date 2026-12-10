@@ -101,7 +101,7 @@ typedef struct {
   unsigned display_attempts;
   uint32_t display_generation,display_flight;
   bool display_pending,outbox_display;
-  bool display_legacy_reply;
+  uint8_t display_reply_size;
   WfcReadings core;
   WfcPhoneStatus legacy_context;
   DynamicContextSession session;
@@ -169,7 +169,7 @@ static WatchPose prv_reading_pose(WatchPose pose,int height,int *bottom);
 static void prv_sync_layers(void);
 static void prv_send_clock_format(void);
 static void prv_send_display(void);
-static void prv_display_reply(const DisplayPreferences *value,uint8_t status,uint8_t flags);
+static void prv_display_reply(const DisplayPreferences *value,uint8_t status,uint8_t flags,uint8_t size);
 static void prv_schedule_context_expiry(bool rebase);
 static void prv_context_expired(void *context);
 static MusicTextMetrics prv_music_measure(void *context,const char *text,int point);
@@ -1653,17 +1653,23 @@ static void prv_draw_context(Layer *layer,GContext *ctx) {
   s_native->activity_plan.cache.drawn=stable&&activity&&s_native->activity_plan.layout.main.count;
   if(s_app_focused)prv_note_presentation(activity,stable);
 }
+static void prv_update_date(const struct tm *current) {
+  const unsigned day_number=(unsigned)current->tm_mday,month=(unsigned)current->tm_mon+1;
+  if(day_number<1||day_number>31||month<1||month>12)return;
+  const char *day=prv_get_localized_day(i18n_get_system_locale(),(unsigned)current->tm_wday);
+  watch_layout_abbreviate(day,s_weekday_buffer,sizeof(s_weekday_buffer),3);
+  if(s_native->display.value[DISPLAY_DATE]==DISPLAY_DATE_MONTH_DAY)
+    snprintf(s_numeric_date_buffer,sizeof(s_numeric_date_buffer),"%u/%u",month,day_number);
+  else
+    snprintf(s_numeric_date_buffer,sizeof(s_numeric_date_buffer),"%u.%u.",day_number,month);
+  snprintf(s_compact_date_buffer,sizeof(s_compact_date_buffer),"%s · %s",s_weekday_buffer,s_numeric_date_buffer);
+}
 static void prv_update_clock(void) {
   const time_t now=time(NULL);struct tm *current=localtime(&now);if(!current)return;
   s_use_12_hour=watch_clock_uses_12(s_clock_format,clock_is_24h_style());
-  const char *day=prv_get_localized_day(i18n_get_system_locale(),(unsigned)current->tm_wday);
   strftime(s_time_buffer,sizeof(s_time_buffer),s_use_12_hour?"%I:%M":"%H:%M",current);
   if(s_use_12_hour&&s_time_buffer[0]=='0')memmove(s_time_buffer,s_time_buffer+1,strlen(s_time_buffer));
-  watch_layout_abbreviate(day,s_weekday_buffer,sizeof(s_weekday_buffer),3);
-  const unsigned day_number=(unsigned)current->tm_mday,month=(unsigned)current->tm_mon+1;
-  if(day_number<1||day_number>31||month<1||month>12)return;
-  snprintf(s_numeric_date_buffer,sizeof(s_numeric_date_buffer),"%u.%u.",day_number,month);
-  snprintf(s_compact_date_buffer,sizeof(s_compact_date_buffer),"%s · %s",s_weekday_buffer,s_numeric_date_buffer);
+  prv_update_date(current);
   if(s_background_layer)prv_dirty(s_background_layer);
   // Minute/date changes need the background only. Repaint a static activity
   // only when its actual plan, locale, expiry or geometry has changed.
@@ -1733,7 +1739,7 @@ static void prv_phone_connection_changed(bool connected) {
   if (!wfc_readings_connection_changed(&s_core, connected)) { return; }
   s_plain_live_readings=false;prv_suspend_presentation();
   dynamic_context_session_reset(&s_session,&s_context,connected);
-  if(connected)prv_display_reply(&s_native->display,DISPLAY_APPLIED,DISPLAY_HELLO);
+  if(connected)prv_display_reply(&s_native->display,DISPLAY_APPLIED,DISPLAY_HELLO,DISPLAY_BYTES);
   // Native public timers retain their original deadline as unconfirmed while
   // disconnected. Reconnect creates a new generation before accepting packets.
   pav_state_set_connected(&s_activities,connected);
@@ -1802,12 +1808,15 @@ static void prv_send_display(void){
   if(!s_transport_ready||!s_phone_connected||!s_native->display_pending||s_native->display_attempts>=3)return;
   DictionaryIterator *out;if(app_message_outbox_begin(&out)!=APP_MSG_OK)return;
   ++s_native->display_attempts;
-  dict_write_data(out,MESSAGE_KEY_DISPLAY_PREFERENCES_RESULT,s_native->display_reply,s_native->display_legacy_reply?DISPLAY_LEGACY_BYTES:DISPLAY_BYTES);
+  dict_write_data(out,MESSAGE_KEY_DISPLAY_PREFERENCES_RESULT,s_native->display_reply,s_native->display_reply_size);
   s_native->outbox_display=true;s_native->display_pending=false;s_native->display_flight=s_native->display_generation;
   if(app_message_outbox_send()!=APP_MSG_OK){s_native->outbox_display=false;s_native->display_pending=true;}
 }
-static void prv_display_reply(const DisplayPreferences *v,uint8_t status,uint8_t flags){
-  if(s_native->display_legacy_reply)display_encode_legacy(v,status,flags,s_native->display_reply);else display_encode(v,status,flags,s_native->display_reply);++s_native->display_generation;
+static void prv_display_reply(const DisplayPreferences *v,uint8_t status,uint8_t flags,uint8_t size){
+  if(size==DISPLAY_LEGACY_BYTES)display_encode_legacy(v,status,flags,s_native->display_reply);
+  else if(size==DISPLAY_V2_BYTES)display_encode_v2(v,status,flags,s_native->display_reply);
+  else display_encode(v,status,flags,s_native->display_reply);
+  s_native->display_reply_size=size;++s_native->display_generation;
   s_native->display_attempts=0;s_native->display_pending=true;prv_send_display();
 }
 static void prv_display_apply(const DisplayPreferences *v){
@@ -1949,9 +1958,9 @@ static void prv_inbox_received(DictionaryIterator *iterator, void *context) {
     }
   }
   DisplayPreferences next=s_native->display;bool changed=false;
-  Tuple *request=dict_find(iterator,MESSAGE_KEY_DISPLAY_PREFERENCES);uint8_t status=0,flags=0;
+  Tuple *request=dict_find(iterator,MESSAGE_KEY_DISPLAY_PREFERENCES);
   bool valid=false;
-  if(request)valid=request->type==TUPLE_BYTE_ARRAY&&display_decode(request->value->data,request->length,&next,&status,&flags)&&next.revision&&!status&&!flags;
+  if(request)valid=request->type==TUPLE_BYTE_ARRAY&&display_decode_request(request->value->data,request->length,&s_native->display,&next);
   else {
     static const uint32_t *const keys[]={&MESSAGE_KEY_BACKGROUND_COLOR,&MESSAGE_KEY_TEXT_COLOR,&MESSAGE_KEY_ACCENT_COLOR,&MESSAGE_KEY_NIGHT_BACKGROUND_COLOR,&MESSAGE_KEY_NIGHT_TEXT_COLOR,&MESSAGE_KEY_NIGHT_ACCENT_COLOR,&MESSAGE_KEY_CLOCK_FORMAT,&MESSAGE_KEY_SHOW_STATUS,&MESSAGE_KEY_ANIMATIONS,&MESSAGE_KEY_NOTIFICATION_VIBRATION,&MESSAGE_KEY_TEXT_SIZE,&MESSAGE_KEY_APPEARANCE_MODE,&MESSAGE_KEY_MANUAL_APPEARANCE};
     for(unsigned i=0;i<DISPLAY_LEGACY_FIELDS;++i){uint32_t value;if(!native_setting_value(dict_find(iterator,*keys[i]),&value))continue;
@@ -1964,21 +1973,21 @@ static void prv_inbox_received(DictionaryIterator *iterator, void *context) {
   }
   uint32_t format;
   if(native_setting_value(dict_find(iterator,MESSAGE_KEY_CLOCK_FORMAT),&format)&&format==WATCH_CLOCK_QUERY){s_format_reply_pending=true;prv_send_clock_format();}
-  if(valid&&request&&request->length==DISPLAY_LEGACY_BYTES){for(unsigned i=DISPLAY_LEGACY_FIELDS;i<DISPLAY_FIELDS;++i)next.value[i]=s_native->display.value[i];}
-  s_native->display_legacy_reply=request&&request->type==TUPLE_BYTE_ARRAY&&request->length==DISPLAY_LEGACY_BYTES;
+  const uint8_t reply_size=valid&&request?request->length:DISPLAY_BYTES;
   if(valid){
     if(display_save(&next)){
-      layout_changed|=memcmp(next.value+DISPLAY_SPLIT,s_native->display.value+DISPLAY_SPLIT,(DISPLAY_FIELDS-DISPLAY_SPLIT)*sizeof(uint32_t))!=0;
+      layout_changed|=memcmp(next.value+DISPLAY_SPLIT,s_native->display.value+DISPLAY_SPLIT,(DISPLAY_DATE-DISPLAY_SPLIT)*sizeof(uint32_t))!=0;
       background_changed=true;
-      clock_changed=next.value[DISPLAY_CLOCK]!=s_native->display.value[DISPLAY_CLOCK];
+      clock_changed=next.value[DISPLAY_CLOCK]!=s_native->display.value[DISPLAY_CLOCK]||
+          next.value[DISPLAY_DATE]!=s_native->display.value[DISPLAY_DATE];
       layout_changed|=next.value[DISPLAY_TEXT_SIZE]!=s_native->display.value[DISPLAY_TEXT_SIZE]||next.value[DISPLAY_ANIMATIONS]!=s_native->display.value[DISPLAY_ANIMATIONS];
       // Type and optical settings paint in the background layer as well as
       // the activity layer. Invalidate both immediately after a verified save.
       background_changed|=layout_changed||next.value[DISPLAY_STATUS]!=s_native->display.value[DISPLAY_STATUS];
       if(layout_changed){activity_navigation_update(&s_native->navigation,s_session.token,s_activities.snapshot.view_sequence,ACTIVITY_NAV_ABSENT,ACTIVITY_NAV_ABSENT,0,0,(uint32_t)time(NULL));}
       prv_display_apply(&next);
-      prv_display_reply(&next,DISPLAY_APPLIED,request?0:DISPLAY_HELLO);
-    }else if(request)prv_display_reply(&next,DISPLAY_SAVE_FAILED,0);
+      prv_display_reply(&next,DISPLAY_APPLIED,request?0:DISPLAY_HELLO,reply_size);
+    }else if(request)prv_display_reply(&next,DISPLAY_SAVE_FAILED,0,reply_size);
   }
   if(clock_changed)prv_update_clock();
   else if(layout_changed)prv_apply_unobstructed_layout();
@@ -2065,7 +2074,7 @@ static bool prv_init(void) {
   if(!s_transport_ready)APP_LOG(APP_LOG_LEVEL_WARNING,"AppMessage unavailable: %d",messaging);
   tick_timer_service_subscribe(MINUTE_UNIT,prv_tick_handler);
   window_stack_push(s_window,false);
-  prv_display_reply(&s_native->display,DISPLAY_APPLIED,DISPLAY_HELLO);
+  prv_display_reply(&s_native->display,DISPLAY_APPLIED,DISPLAY_HELLO,DISPLAY_BYTES);
   APP_LOG(APP_LOG_LEVEL_INFO,"Native state %lu bytes; free heap %lu",
       (unsigned long)sizeof(*s_native),(unsigned long)heap_bytes_free());
   connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler=prv_phone_connection_changed});

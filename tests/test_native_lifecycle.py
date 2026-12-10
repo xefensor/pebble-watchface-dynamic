@@ -259,7 +259,7 @@ int main(void){
                  'prv_apply_unobstructed_layout', 'prv_sync_layers',
                  'prv_activity_clock_tick', 'prv_context_expired',
                  'prv_focus_will_change', 'prv_focus_did_change',
-                 'prv_draw_context', 'prv_update_clock']
+                 'prv_draw_context', 'prv_update_date', 'prv_update_clock']
         bodies = [callback(source, name) for name in names]
         declarations = '\n'.join(body[:body.index('{')].strip() + ';' for body in bodies)
         harness = r'''
@@ -268,6 +268,7 @@ int main(void){
 #include <time.h>
 #include "watch_layout.h"
 #include "activity_plan_cache.h"
+#include "display_preferences.h"
 #define PAV_PROVIDER_BYTES 37
 #define PAV_ID_BYTES 65
 #define PAV_PRESENTATION_MEDIA 2
@@ -283,7 +284,7 @@ typedef struct { struct { int y; } origin; struct { int h; } size; } GRect;
 #define GRect(x,y,w,h) ((GRect){{y},{h}})
 typedef struct { char provider[37],id[65];int presentation;uint8_t visual_token[8]; } PavCard;
 typedef struct { ActivityPlanCache cache;struct { int top;struct { int count; } main; } layout; } Plan;
-typedef struct { Plan activity_plan;char activity_identity[PAV_PROVIDER_BYTES+PAV_ID_BYTES+2];uint8_t activity_visual[8]; } Native;
+typedef struct { Plan activity_plan;char activity_identity[PAV_PROVIDER_BYTES+PAV_ID_BYTES+2];uint8_t activity_visual[8]; DisplayPreferences display; } Native;
 static Native storage,*s_native=&storage;
 static Layer background,context,window;
 static Layer *s_background_layer=&background,*s_context_layer=&context,*s_window_layer=&window;

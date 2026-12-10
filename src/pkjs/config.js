@@ -54,6 +54,7 @@ module.exports = [
   {type:'section',items:[
     {"type":"heading","defaultValue":"More & help"},
     {"type":"select","messageKey":"CLOCK_FORMAT","defaultValue":0,"label":"Time format","serializeValueAs":"integer","options":[{"label":"Follow Pebble","value":0},{"label":"12-hour time","value":12},{"label":"24-hour time","value":24}]},
+    {"type":"select","messageKey":"DATE_FORMAT","defaultValue":0,"label":"Date format","serializeValueAs":"integer","options":[{"label":"Day–month (31.12.)","value":0},{"label":"Month–day (12/31)","value":1}]},
     {"type":"select","messageKey":"TEXT_SIZE","defaultValue":0,"label":"Text size","serializeValueAs":"integer","options":[{"label":"Follow Pebble","value":0},{"label":"Small","value":1},{"label":"Medium","value":2},{"label":"Large","value":3}]},
     {"type":"toggle","messageKey":"ANIMATIONS","defaultValue":true,"label":"Animations","description":"Short transitions when activities change."},
     {"type":"toggle","messageKey":"SHOW_STATUS","defaultValue":true,"label":"Status indicators","description":"Low watch or phone battery and lost connection."},

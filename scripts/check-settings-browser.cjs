@@ -79,6 +79,28 @@ async function run(name,options,check){
   }.toString()+')()');
   await screenshot('colours');return result;
  });
+ for(const platform of ['emery','gabbro'])await run('date-'+platform,{platform,language:platform==='gabbro'?'cs':'en',settings:{READING_LAYOUT:0,SCREEN_SPLIT:false}},async({evaluate,screenshot})=>{
+  const result=await evaluate('('+async function(){
+   const {$,setting,open,choose,save,check,pause}=testHelpers();
+   await open('more');
+   const control=setting('DATE_FORMAT').querySelector('select');
+   check(control.value==='0','Default stays day–month');
+   check(control.options[0].textContent.includes('31.12.')&&control.options[1].textContent.includes('12/31'),'Both options have examples');
+   await choose('DATE_FORMAT',1);await save();
+   check(__saved.settings.DATE_FORMAT===1,'US date draft saved as integer');
+   await open('layout');await pause();
+   check($('#dynamic-preview-canvas').getAttribute('aria-label').includes('11/1'),'Preview shows November 1 as 11/1');
+   $('#dynamic-preview-expand').click();await pause();
+   Array.from($('[role=tablist]').children).at(-1).click();await pause();
+   check($('#dynamic-preview-canvas').getAttribute('aria-label').includes('11/1'),'Alternate preview state retains month–day');
+   await open('more');await choose('DATE_FORMAT',0);await save();
+   check(__saved.settings.DATE_FORMAT===0,'Can switch back to day–month');
+   await choose('DATE_FORMAT',1);await save();await open('layout');
+   return {defaultDayMonth:true,saveMonthDay:true,previewMonthDay:true,canRestoreDefault:true};
+  }.toString()+')()');
+  await screenshot('month-day-preview');await evaluate('testHelpers().open("more")');await screenshot('month-day-settings');
+  return result;
+ });
  await run('navigation-and-activities',{platform:'emery'},async({evaluate,screenshot})=>{
   const result=await evaluate('('+async function(){
    const {$,visible,pause,setting,open,choose,toggle,change,save,check}=testHelpers();

@@ -28,10 +28,10 @@ reveals an invalid field before focusing it; asynchronous status must not change
 the screen, focus or scroll. Historical browser/emulator results do not validate a
 new build. Keep portable, packaged, simulated transport and real-device claims distinct.
 
-Native display key **79** owns a versioned 92-byte snapshot: revision, both raw
+Native display key **80** owns a versioned 96-byte snapshot: revision, both raw
 RGB palettes, clock/status/animation/vibration choices, text size, appearance mode,
-last manual palette and the optional reading layout settings. Key **78** retains
-a complete compatible 60-byte v1 mirror. Validate the complete snapshot, verify persistence
+last manual palette, reading layout settings and date format. Keys **79** and **78**
+retain compatible 92-byte v2 and 60-byte v1 mirrors. Validate the complete snapshot, verify persistence
 readback, then apply and reply. Legacy integer/boolean keys remain compatible
 mirrors. Keep raw RGB values before Pebble's GColor quantization. A profile change
 invalidates measured activity layout and painted-role cache before repaint.
@@ -91,14 +91,14 @@ When the face is running, phone previews select the connected Time 2 / Round 2 a
 
 ## Shipped reading preferences
 
-Display v2 appends eight fields without reusing retired LAYOUT_STYLE. The 92-byte
-frame stores 21 values at key 79 and verifies readback before applying/replying.
-A complete v1 60-byte mirror remains at key 78; v1 messages update their original
-13 values and preserve the new choices. Legacy migration turns the features off
-and derives lower palettes from the inverse of the saved upper text/background.
-New receivers accept both versions; a v1 receipt cannot confirm a v2 preference.
-A phone paired with an older native build remains pending until the watchface is
-updated. Day/night lower colours remain raw RGB, separate from accent colour.
+Display v2 appended eight reading preferences without reusing retired LAYOUT_STYLE.
+Display v3 appends date order only. Older native snapshots default to day–month;
+today's verified 96-byte snapshot is authoritative. The watch accepts v1 and v2
+requests, updates only their original fields, and replies in the request's version;
+neither older receipt acknowledges a v3 choice. Legacy v1 migration turns the reading
+features off and derives lower palettes from the inverse of the upper palettes.
+A phone paired with an older native build remains pending until the watchface is updated.
+Day/night lower colours remain raw RGB, separate from accent colour.
 
 The Core 0.6.1-dev.1 archive is the vendored snapshot shipped in Dynamic 1.0.2, from the source commit in
 vendor/CORE.json. Dynamic opts into four slots for the idle grid and five when shake paging is enabled. The default

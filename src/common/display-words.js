@@ -2,6 +2,9 @@
 // Project-owned display wording; keep every supported locale complete.
 module.exports={
   "en": {
+    "dateFormat": "Date format",
+    "dateDayMonth": "Day–month (31.12.)",
+    "dateMonthDay": "Month–day (12/31)",
     "followQuietTime": "Follow Quiet Time",
     "manualAppearance": "Manual",
     "manualPalette": "Manual palette",
@@ -19,6 +22,9 @@ module.exports={
     "displayRetry": "Retry watch delivery"
   },
   "cs": {
+    "dateFormat": "Formát data",
+    "dateDayMonth": "Den–měsíc (31.12.)",
+    "dateMonthDay": "Měsíc–den (12/31)",
     "followQuietTime": "Podle režimu klidu",
     "manualAppearance": "Ručně",
     "manualPalette": "Ruční paleta",
@@ -36,6 +42,9 @@ module.exports={
     "displayRetry": "Znovu odeslat do hodinek"
   },
   "sk": {
+    "dateFormat": "Formát dátumu",
+    "dateDayMonth": "Deň–mesiac (31.12.)",
+    "dateMonthDay": "Mesiac–deň (12/31)",
     "followQuietTime": "Podľa tichého režimu",
     "manualAppearance": "Ručne",
     "manualPalette": "Ručná paleta",
@@ -53,6 +62,9 @@ module.exports={
     "displayRetry": "Znova odoslať do hodiniek"
   },
   "de": {
+    "dateFormat": "Datumsformat",
+    "dateDayMonth": "Tag–Monat (31.12.)",
+    "dateMonthDay": "Monat–Tag (12/31)",
     "followQuietTime": "Ruhezeit folgen",
     "manualAppearance": "Manuell",
     "manualPalette": "Manuelle Palette",
@@ -70,6 +82,9 @@ module.exports={
     "displayRetry": "Erneut an die Uhr senden"
   },
   "fr": {
+    "dateFormat": "Format de la date",
+    "dateDayMonth": "Jour–mois (31.12.)",
+    "dateMonthDay": "Mois–jour (12/31)",
     "followQuietTime": "Suivre le mode silencieux",
     "manualAppearance": "Manuel",
     "manualPalette": "Palette manuelle",
@@ -87,6 +102,9 @@ module.exports={
     "displayRetry": "Renvoyer à la montre"
   },
   "es": {
+    "dateFormat": "Formato de fecha",
+    "dateDayMonth": "Día–mes (31.12.)",
+    "dateMonthDay": "Mes–día (12/31)",
     "followQuietTime": "Seguir modo silencioso",
     "manualAppearance": "Manual",
     "manualPalette": "Paleta manual",
@@ -104,6 +122,9 @@ module.exports={
     "displayRetry": "Reenviar al reloj"
   },
   "it": {
+    "dateFormat": "Formato della data",
+    "dateDayMonth": "Giorno–mese (31.12.)",
+    "dateMonthDay": "Mese–giorno (12/31)",
     "followQuietTime": "Segui modalità silenziosa",
     "manualAppearance": "Manuale",
     "manualPalette": "Tavolozza manuale",
@@ -121,6 +142,9 @@ module.exports={
     "displayRetry": "Invia di nuovo all’orologio"
   },
   "pt": {
+    "dateFormat": "Formato da data",
+    "dateDayMonth": "Dia–mês (31.12.)",
+    "dateMonthDay": "Mês–dia (12/31)",
     "followQuietTime": "Seguir modo silencioso",
     "manualAppearance": "Manual",
     "manualPalette": "Paleta manual",
@@ -138,6 +162,9 @@ module.exports={
     "displayRetry": "Reenviar para o relógio"
   },
   "nl": {
+    "dateFormat": "Datumnotatie",
+    "dateDayMonth": "Dag–maand (31.12.)",
+    "dateMonthDay": "Maand–dag (12/31)",
     "followQuietTime": "Stille tijd volgen",
     "manualAppearance": "Handmatig",
     "manualPalette": "Handmatig palet",
@@ -155,6 +182,9 @@ module.exports={
     "displayRetry": "Opnieuw naar horloge sturen"
   },
   "pl": {
+    "dateFormat": "Format daty",
+    "dateDayMonth": "Dzień–miesiąc (31.12.)",
+    "dateMonthDay": "Miesiąc–dzień (12/31)",
     "followQuietTime": "Według trybu ciszy",
     "manualAppearance": "Ręcznie",
     "manualPalette": "Paleta ręczna",
@@ -172,6 +202,9 @@ module.exports={
     "displayRetry": "Wyślij ponownie na zegarek"
   },
   "da": {
+    "dateFormat": "Datoformat",
+    "dateDayMonth": "Dag–måned (31.12.)",
+    "dateMonthDay": "Måned–dag (12/31)",
     "followQuietTime": "Følg stilletid",
     "manualAppearance": "Manuel",
     "manualPalette": "Manuel palet",
@@ -189,6 +222,9 @@ module.exports={
     "displayRetry": "Send til uret igen"
   },
   "sv": {
+    "dateFormat": "Datumformat",
+    "dateDayMonth": "Dag–månad (31.12.)",
+    "dateMonthDay": "Månad–dag (12/31)",
     "followQuietTime": "Följ tyst läge",
     "manualAppearance": "Manuellt",
     "manualPalette": "Manuell palett",
@@ -206,6 +242,9 @@ module.exports={
     "displayRetry": "Skicka till klockan igen"
   },
   "no": {
+    "dateFormat": "Datoformat",
+    "dateDayMonth": "Dag–måned (31.12.)",
+    "dateMonthDay": "Måned–dag (12/31)",
     "followQuietTime": "Følg stilletid",
     "manualAppearance": "Manuelt",
     "manualPalette": "Manuell palett",
@@ -223,6 +262,9 @@ module.exports={
     "displayRetry": "Send til klokken igjen"
   },
   "fi": {
+    "dateFormat": "Päivämäärän muoto",
+    "dateDayMonth": "Päivä–kuukausi (31.12.)",
+    "dateMonthDay": "Kuukausi–päivä (12/31)",
     "followQuietTime": "Seuraa hiljaista tilaa",
     "manualAppearance": "Manuaalinen",
     "manualPalette": "Manuaalinen paletti",
@@ -240,6 +282,9 @@ module.exports={
     "displayRetry": "Lähetä kelloon uudelleen"
   },
   "hu": {
+    "dateFormat": "Dátumformátum",
+    "dateDayMonth": "Nap–hónap (31.12.)",
+    "dateMonthDay": "Hónap–nap (12/31)",
     "followQuietTime": "Csendes mód követése",
     "manualAppearance": "Kézi",
     "manualPalette": "Kézi paletta",
@@ -257,6 +302,9 @@ module.exports={
     "displayRetry": "Újraküldés az órára"
   },
   "ro": {
+    "dateFormat": "Formatul datei",
+    "dateDayMonth": "Zi–lună (31.12.)",
+    "dateMonthDay": "Lună–zi (12/31)",
     "followQuietTime": "Urmează modul silențios",
     "manualAppearance": "Manual",
     "manualPalette": "Paletă manuală",
@@ -274,6 +322,9 @@ module.exports={
     "displayRetry": "Retrimite la ceas"
   },
   "tr": {
+    "dateFormat": "Tarih biçimi",
+    "dateDayMonth": "Gün–ay (31.12.)",
+    "dateMonthDay": "Ay–gün (12/31)",
     "followQuietTime": "Sessiz modu izle",
     "manualAppearance": "Manuel",
     "manualPalette": "Manuel palet",

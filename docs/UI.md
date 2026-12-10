@@ -35,6 +35,12 @@ remains absent from both native paint and Open Activity navigation. The eight
 bundled Roboto sizes now include 28; the unused 11-point resource was removed.
 The complete source glyph repertoire and visible missing-glyph fallback remain.
 
+More & help → Date format defaults to day–month (`31.12.`); the optional
+month–day choice displays `12/31` with no leading zeros or year. The setting
+applies to the weekday/date and the compact activity date on both watch
+shapes, including Timeline Peek. The phone shows the non-default format in
+its labeled layout approximation without modifying frozen native captures.
+
 ## Complication layout
 
 Columns and Stacked rows present the selected global Pebble reading pair.

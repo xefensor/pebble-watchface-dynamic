@@ -135,7 +135,8 @@
       "LOWER_BACKGROUND_COLOR",
       "LOWER_TEXT_COLOR",
       "NIGHT_LOWER_BACKGROUND_COLOR",
-      "NIGHT_LOWER_TEXT_COLOR"
+      "NIGHT_LOWER_TEXT_COLOR",
+      "DATE_FORMAT"
     ],
     "resources": {
       "media": [
