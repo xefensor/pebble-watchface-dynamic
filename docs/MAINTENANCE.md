@@ -74,6 +74,11 @@ ships in 1.0.2. Frozen release files and historical QA remain unchanged. No phys
 
 Clock raster buffers and activity transition distances use the display dimensions.
 Readings fit one shared numeric size before measuring their supporting lines.
+Numeric complications keep the value and unit on one line in either slot
+when they fit at the supported minimum size. The paired numbers can scale
+down together; an optional icon yields before splitting the value and unit.
+A unit can use a free second line only when inline fitting is impossible;
+otherwise use the localized overflow label, not a cropped or unitless value.
 Activity plans retain their fitted endpoint geometry throughout item motion.
 Peek reads the root window's unobstructed area and keeps the physical circle's
 center fixed. Phone preview frames select the connected watch's display shape;
