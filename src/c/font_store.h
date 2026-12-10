@@ -28,6 +28,8 @@ static inline bool font_choices_valid(const uint32_t choices[FONT_ROLES]) {
   return true;
 }
 void font_store_load(void);
+void font_store_start_runtime_cache(void);
+void font_store_release_runtime_cache(void);
 bool font_store_ready(const uint32_t choices[FONT_ROLES], uint32_t revision);
 void font_store_apply(const uint32_t choices[FONT_ROLES]);
 void font_store_discard_staged(void);

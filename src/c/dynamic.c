@@ -116,13 +116,12 @@ typedef struct {
   PavState activities;
   GPoint clock_path_points[CLOCK_CONTOUR_MAX_POINTS];
   GPath clock_path;
-  FontRasterPoint clock_raster_points[CLOCK_GLYPH_MAX_POINTS];
-  FontRasterContour clock_raster_contours[CLOCK_GLYPH_MAX_CONTOURS];
-  int32_t clock_intersections[CLOCK_GLYPH_MAX_POINTS];
+  // Imported and bundled glyphs are rasterized one at a time on the app
+  // thread. Share the larger scratch instead of reserving duplicate buffers.
+  FontRasterPoint raster_points[FONT_MAX_POINTS];
+  FontRasterContour raster_contours[FONT_MAX_CONTOURS];
+  int32_t raster_crossings[FONT_MAX_POINTS];
   uint8_t clock_coverage[FACE_WIDTH];
-  FontRasterPoint imported_points[FONT_MAX_POINTS];
-  FontRasterContour imported_contours[FONT_MAX_CONTOURS];
-  int32_t imported_crossings[FONT_MAX_POINTS];
   uint8_t imported_outline[4*FONT_MAX_POINTS+FONT_MAX_CONTOURS];
   // Three UTF-8 weekday scalars + separator + DD.MM. + NUL fit in24 bytes.
   char compact_date[24],time_text[6],weekday[13],numeric_date[8];
@@ -141,6 +140,8 @@ typedef struct {
   WatchPose pose,pose_from,pose_target;
   FontRasterWork clock_raster_work;
 } NativeState;
+_Static_assert(FONT_MAX_POINTS>=CLOCK_GLYPH_MAX_POINTS,"Shared raster point capacity");
+_Static_assert(FONT_MAX_CONTOURS>=CLOCK_GLYPH_MAX_CONTOURS,"Shared raster contour capacity");
 static NativeState *s_native;
 #define s_core (s_native->core)
 #define s_body_fonts (s_native->body_fonts)
@@ -151,9 +152,9 @@ static NativeState *s_native;
 #define s_pose_target (s_native->pose_target)
 #define s_clock_path_points (s_native->clock_path_points)
 #define s_clock_path (s_native->clock_path)
-#define s_clock_raster_points (s_native->clock_raster_points)
-#define s_clock_raster_contours (s_native->clock_raster_contours)
-#define s_clock_intersections (s_native->clock_intersections)
+#define s_clock_raster_points (s_native->raster_points)
+#define s_clock_raster_contours (s_native->raster_contours)
+#define s_clock_intersections (s_native->raster_crossings)
 #define s_clock_coverage (s_native->clock_coverage)
 #define s_compact_date_buffer (s_native->compact_date)
 #define s_time_buffer (s_native->time_text)
@@ -705,22 +706,22 @@ static void prv_draw_imported(GContext *ctx,const char *text,uint32_t id,float x
         while(at<glyph.bytes && contours<FONT_MAX_CONTOURS){
           const unsigned count=s_native->imported_outline[at++];
           if(count<3||points+count>FONT_MAX_POINTS||at+count*4>glyph.bytes)break;
-          s_native->imported_contours[contours++]=(FontRasterContour){points,count};
+          s_native->raster_contours[contours++]=(FontRasterContour){points,count};
           for(unsigned i=0;i<count;++i){
             const int16_t px=prv_font_coordinate(s_native->imported_outline+at);
             const int16_t py=prv_font_coordinate(s_native->imported_outline+at+2);
-            s_native->imported_points[points++]=(FontRasterPoint){
+            s_native->raster_points[points++]=(FontRasterPoint){
               prv_round((x+px*scale)*FONT_RASTER_ONE),
               prv_round((baseline-py*scale)*FONT_RASTER_ONE)};
             at+=4;
           }
         }
         const FontRasterScratch scratch={s_clock_coverage,sizeof(s_clock_coverage),
-            s_native->imported_crossings,FONT_MAX_POINTS};
+            s_native->raster_crossings,FONT_MAX_POINTS};
         if(at==glyph.bytes){
           FontRasterWork *work=&s_native->clock_raster_work;
-          work->points=s_native->imported_points;work->point_count=points;
-          work->contours=s_native->imported_contours;work->contour_count=contours;
+          work->points=s_native->raster_points;work->point_count=points;
+          work->contours=s_native->raster_contours;work->contour_count=contours;
           work->width=FACE_WIDTH;work->height=FULL_LAYOUT_HEIGHT;work->scratch=scratch;
           work->draw_row=prv_clock_row;work->context=&paint;work->nonzero=true;
           font_raster_sweep(work);
@@ -2426,7 +2427,7 @@ static bool prv_init(void) {
   persist_delete(PERSIST_KEY_LAYOUT_STYLE);wfc_readings_load_cache(&s_core,time(NULL));
   prv_apply_colors();
   s_window=window_create();
-  if(!s_window){memset(s_native,0,sizeof(*s_native));free(s_native);s_native=NULL;return false;}
+  if(!s_window){font_store_release_runtime_cache();memset(s_native,0,sizeof(*s_native));free(s_native);s_native=NULL;return false;}
   window_set_background_color(s_window,s_background_color);
   window_set_window_handlers(s_window,(WindowHandlers){.load=prv_window_load,.unload=prv_window_unload});
   app_message_register_inbox_received(prv_inbox_received);app_message_register_inbox_dropped(prv_inbox_dropped);
@@ -2439,6 +2440,7 @@ static bool prv_init(void) {
   if(!s_transport_ready)APP_LOG(APP_LOG_LEVEL_WARNING,"AppMessage unavailable: %d",messaging);
   tick_timer_service_subscribe(MINUTE_UNIT,prv_tick_handler);
   window_stack_push(s_window,false);
+  font_store_start_runtime_cache();
   prv_display_reply(&s_native->display,DISPLAY_APPLIED,DISPLAY_HELLO);
   APP_LOG(APP_LOG_LEVEL_INFO,"Native state %lu bytes; free heap %lu",
       (unsigned long)sizeof(*s_native),(unsigned long)heap_bytes_free());
@@ -2459,6 +2461,7 @@ static void prv_deinit(void) {
   battery_state_service_unsubscribe();connection_service_unsubscribe();tick_timer_service_unsubscribe();
   app_focus_service_unsubscribe();
   app_message_deregister_callbacks();window_destroy(s_window);s_window=NULL;
+  font_store_release_runtime_cache();
   memset(s_native,0,sizeof(*s_native));free(s_native);s_native=NULL;
 }
 int main(void) {if(!prv_init())return 0;app_event_loop();prv_deinit();return 0;}

@@ -14,6 +14,7 @@ int persist_write_data(uint32_t key, const void *in, size_t size);
 bool persist_exists(uint32_t key);
 int persist_delete(uint32_t key);
 size_t persist_get_max_size(void);
+size_t heap_bytes_free(void);
 """
 HARNESS = r'''
 #include <assert.h>
@@ -26,12 +27,16 @@ static unsigned char storage[KEYS][256];
 static size_t sizes[KEYS];
 static size_t capacity = 1024 * 1024;
 static bool fail_data, fail_read;
+static size_t free_heap;
+static unsigned persistent_reads;
+size_t heap_bytes_free(void){return free_heap;}
 
 bool persist_exists(uint32_t key) {
   assert(key >= FIRST && key - FIRST < KEYS);
   return sizes[key - FIRST] != 0;
 }
 int persist_read_data(uint32_t key, void *out, size_t size) {
+  ++persistent_reads;
   if (!persist_exists(key) || (fail_read && (key-FIRST)%257)) return -1;
   if (size > sizes[key - FIRST]) size = sizes[key - FIRST];
   memcpy(out,storage[key - FIRST],size);
@@ -176,6 +181,24 @@ static void compare_work(uint32_t id) {
   assert(digest[0]==digest[1]&&count[1]<count[0]/2);
   printf("Imported font layout/paint fixture: page-cache accesses %u -> %u; host %.2f -> %.2f ms; exact glyphs, outlines and misses\n",
        count[0],count[1],ticks[0],ticks[1]);
+
+  const uint32_t profile[FONT_ROLES]={id,0,0,0,0};
+  assert(!s_runtime_glyphs&&!s_runtime_pages);
+  memset(s_cache,0,sizeof(s_cache));memset(s_glyph_cache,0,sizeof(s_glyph_cache));
+  uint32_t low_digest=0,large_digest=0;
+  const unsigned reads_initial=persistent_reads;
+  fixture_checks(id,&low_digest,true);
+  const unsigned reads_small=persistent_reads-reads_initial;
+  free_heap=48000;font_store_start_runtime_cache();
+  font_store_apply(profile);
+  assert(s_runtime_glyphs&&s_runtime_pages&&s_runtime_page_count+CACHE_PAGES==RUNTIME_CACHE_MAX_PAGES);
+  const unsigned reads_before=persistent_reads;
+  fixture_checks(id,&large_digest,true);
+  const unsigned reads_large=persistent_reads-reads_before;
+  assert(low_digest==large_digest&&reads_large<reads_small/5);
+  printf("Imported font persistent page reads %u -> %u, identical output\n",reads_small,reads_large);
+  font_store_release_runtime_cache();
+  free_heap=0;
 }
 
 int main(int argc,char **argv) {

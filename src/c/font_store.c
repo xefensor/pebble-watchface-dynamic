@@ -1,10 +1,12 @@
 #include <pebble.h>
 #include <string.h>
+#include <stdlib.h>
 #include "font_store.h"
 
 enum {
   HEADER = 8, ENTRY = 16, PAGE = 256, MAX_SIZE = 65535, MAX_PAGES = 256,
   SLOTS = 2 * FONT_ROLES, CACHE_PAGES = 6, GLYPH_CACHE_SIZE = 16, RESERVED_BYTES = 8192,
+  RUNTIME_CACHE_MAX_PAGES = 48, RUNTIME_GLYPH_CACHE_SIZE = 128, RUNTIME_HEAP_RESERVE = 6144,
   BEGIN = 1, CHUNK = 2, OK = 0, INVALID = 1, NO_SPACE = 2, WRITE_FAILED = 3,
 };
 static const uint32_t FIRST_KEY = 0x464f0000;
@@ -31,6 +33,10 @@ static GlyphCache s_glyph_cache[GLYPH_CACHE_SIZE];
 static Asset s_assets[SLOTS];
 static uint32_t s_active[FONT_ROLES - 1];
 static PageCache s_cache[CACHE_PAGES];
+static GlyphCache *s_runtime_glyphs;
+static PageCache *s_runtime_pages;
+static unsigned s_runtime_page_count;
+static bool s_runtime_ready;
 static uint32_t s_access, s_revision;
 static int s_writing = -1;
 static size_t s_offset;
@@ -60,13 +66,51 @@ static bool active(uint32_t id) {
   return false;
 }
 
+void font_store_release_runtime_cache(void) {
+  free(s_runtime_glyphs);s_runtime_glyphs=NULL;
+  free(s_runtime_pages);s_runtime_pages=NULL;s_runtime_page_count=0;
+}
+
+static void prepare_runtime_cache(void) {
+  bool needs_import=false;
+  for(unsigned i=0;i<FONT_ROLES-1;++i)if(s_active[i]>FONT_LECO){needs_import=true;break;}
+  if(!needs_import){font_store_release_runtime_cache();return;}
+  if(!s_runtime_ready||s_runtime_glyphs)return;
+  // Measurements repeatedly alternate the index and outlines. Reserve extra
+  // RAM only while an imported face is active, leaving room for SDK fonts,
+  // AppMessage and UI layers. Allocation failure uses the original caches.
+  size_t free_bytes=heap_bytes_free();
+  const size_t glyph_bytes=RUNTIME_GLYPH_CACHE_SIZE*sizeof(GlyphCache);
+  if(free_bytes<=RUNTIME_HEAP_RESERVE+glyph_bytes+2*sizeof(PageCache))return;
+  s_runtime_glyphs=calloc(RUNTIME_GLYPH_CACHE_SIZE,sizeof(GlyphCache));
+  if(!s_runtime_glyphs)return;
+  free_bytes=heap_bytes_free();
+  unsigned pages=free_bytes>RUNTIME_HEAP_RESERVE?(free_bytes-RUNTIME_HEAP_RESERVE)/sizeof(PageCache):0;
+  if(pages>RUNTIME_CACHE_MAX_PAGES-CACHE_PAGES)pages=RUNTIME_CACHE_MAX_PAGES-CACHE_PAGES;
+  if(pages)s_runtime_pages=calloc(pages,sizeof(PageCache));
+  if(s_runtime_pages)s_runtime_page_count=pages;
+}
+
+void font_store_start_runtime_cache(void) {
+  // Budget against the actual heap after the watchface and message inbox exist.
+  s_runtime_ready=true;
+  prepare_runtime_cache();
+}
+
 static void invalidate(unsigned slot) {
   for (unsigned i = 0; i < GLYPH_CACHE_SIZE; ++i) {
     if (((s_glyph_cache[i].key & ~GLYPH_CACHE_MISSING) >> 16) == slot + 1)
       s_glyph_cache[i].key = 0;
   }
+  if(s_runtime_glyphs)for(unsigned i=0;i<RUNTIME_GLYPH_CACHE_SIZE;++i) {
+    if (((s_runtime_glyphs[i].key & ~GLYPH_CACHE_MISSING) >> 16) == slot + 1)
+      s_runtime_glyphs[i].key=0;
+  }
   for (unsigned i = 0; i < CACHE_PAGES; ++i) {
     if (s_cache[i].slot == slot) s_cache[i].used = 0;
+  }
+  for(unsigned i=0;i<s_runtime_page_count;++i) {
+    if(s_runtime_pages[i].slot==slot)s_runtime_pages[i].used=0;
   }
 }
 
@@ -86,6 +130,7 @@ static void remove_slot(unsigned slot) {
 }
 
 void font_store_load(void) {
+  font_store_release_runtime_cache();s_runtime_ready=false;
   memset(s_glyph_cache, 0, sizeof(s_glyph_cache));
   memset(s_cache, 0, sizeof(s_cache));
   s_access = 0;
@@ -108,11 +153,13 @@ static int find_asset(uint32_t id) {
 static bool read_bytes(unsigned slot, size_t offset, void *target, size_t length) {
   uint8_t *out = target;
   if (offset + length > s_assets[slot].size) return false;
+  const bool live=s_runtime_pages&&active(s_assets[slot].id);
+  const unsigned pool_size=CACHE_PAGES+(live?s_runtime_page_count:0);
   while (length) {
     const unsigned page = offset / PAGE, from = offset % PAGE;
     PageCache *cache = &s_cache[0];
-    for (unsigned i = 0; i < CACHE_PAGES; ++i) {
-      PageCache *candidate = &s_cache[i];
+    for (unsigned i = 0; i < pool_size; ++i) {
+      PageCache *candidate = i<CACHE_PAGES?&s_cache[i]:&s_runtime_pages[i-CACHE_PAGES];
       if (candidate->used && candidate->slot == slot && candidate->page == page) {
         cache = candidate;
         break;
@@ -233,6 +280,7 @@ void font_store_apply(const uint32_t choices[FONT_ROLES]) {
     s_active[role - FONT_CLOCK] = font_choice(choices, role);
   }
   font_store_discard_staged();
+  prepare_runtime_cache();
 }
 
 static unsigned begin(uint32_t revision, uint32_t id, size_t total, size_t *offset) {
@@ -337,7 +385,23 @@ bool font_store_glyph(uint32_t id, uint32_t code, FontGlyph *glyph) {
   const int slot = find_asset(id);
   if (slot < 0 || code > UINT16_MAX) return false;
   const uint32_t key = ((uint32_t)(slot + 1) << 16) | code;
-  GlyphCache *cached = &s_glyph_cache[(code ^ (code >> 4) ^ (unsigned)slot) & (GLYPH_CACHE_SIZE - 1)];
+  const bool live=s_runtime_glyphs&&active(id);
+  const unsigned hash = code ^ (code >> 4) ^ (unsigned)slot;
+  GlyphCache *cached = &s_glyph_cache[hash & (GLYPH_CACHE_SIZE - 1)];
+  bool promote = false;
+  if (live) {
+    // Two entries per bucket keep common letters from displacing one
+    // another on every measurement. A hit makes that entry most recent.
+    GlyphCache *pair = &s_runtime_glyphs[2 * (hash & (RUNTIME_GLYPH_CACHE_SIZE / 2 - 1))];
+    if ((pair[0].key & ~GLYPH_CACHE_MISSING) == key) cached = &pair[0];
+    else if ((pair[1].key & ~GLYPH_CACHE_MISSING) == key) {
+      const GlyphCache previous = pair[0];
+      pair[0] = pair[1];pair[1] = previous;
+      cached = &pair[0];
+    } else {
+      cached = &pair[0];promote = true;
+    }
+  }
   if (cached->key == key) {
     *glyph = cached->glyph;
     return true;
@@ -351,6 +415,7 @@ bool font_store_glyph(uint32_t id, uint32_t code, FontGlyph *glyph) {
     const unsigned stored = read16(entry);
     if (stored == code) {
       *glyph = glyph_entry(slot, entry);
+      if (promote) cached[1] = cached[0];
       cached->glyph = *glyph;
       cached->key = key;
       return true;
@@ -359,6 +424,7 @@ bool font_store_glyph(uint32_t id, uint32_t code, FontGlyph *glyph) {
     else last = middle;
   }
   // Only remember a completed search, never an intermittent page-read error.
+  if (promote) cached[1] = cached[0];
   cached->key = key | GLYPH_CACHE_MISSING;
   return false;
 }
