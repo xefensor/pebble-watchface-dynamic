@@ -1,24 +1,25 @@
-# Dynamic Store artwork and published identity
+# Dynamic Store release handoff
 
-Dynamic **1.0.2** is published for Time 2 and Round 2. [publication.json](publication.json) records the verified Store/GitHub URLs and exact PBW SHA-256; [listing.json](listing.json) owns current fields. Local kit preparation does not upload, authorize another submission or replace frozen release files.
+The 1.0.5 PBW updates the existing Dynamic listing. It retains the UUID,
+both Time 2 and Round 2, the plugin and the existing permission scope.
+The existing public version is 1.0.4; no 1.0.5 draft or release was uploaded.
 
-## Current artwork
+`upload-map.json` lists the PBW checksum, text and exact screenshot order.
+Each platform has five native, unframed screenshots and an updated 720×320
+XOCE banner with an unaltered native capture. The old artwork remains
+available as historical source; the visual elements and attribution carry
+forward. The editor's separate stage previews are audited for both platforms.
 
-Blue modular bands reflect adaptable readings and activity space. The XOCE family shares Fira typography, graphite/silver device treatment, clear margins and a small endorsement; each product retains its own meaningful composition.
+In the Developer Dashboard, open the existing Dynamic listing and choose
+**New Release**. Select the checked PBW and enter `release-notes.txt`.
+Leave **Publish immediately** unchecked to create a draft. Apply the
+description and platform images from the map only when ready to update
+the public listing, since saving listing edits changes the live page.
 
-The checked-in masters are `emery-family-banner.svg` and `gabbro-family-banner.svg`; their corresponding PNGs are 720×320. `artwork-provenance.json` binds their hashes and the native source captures. Standalone Store screenshots remain raw, unframed and platform-sized; `listing.json` and `upload-map.json` identify the files. Historical filenames/capture versions and provenance bytes stay unchanged.
+Use the version in the map, never reuse the published 1.0.4 number. Check
+for a private draft first. A physical Time 2 paired with the current
+Pebble phone app is recommended for the final upgrade and motion smoke
+test; emulator results do not establish device frame time or battery life.
 
-Website marks, Store assets and 25×25 native launcher glyphs are separate exports. Dynamic is a watchface, so watchapp 80/144px Store icon fields do not apply. The refreshed native launcher is already included in 1.0.2; changing it again would be a future app release, not a documentation edit.
-
-## Reproduce a candidate safely
-
-The maintained [XOCE artwork sources and instructions](https://github.com/xefensor/xoce/tree/main/artwork) provide the original generators, dependency notes and explicit hero selections. Generate into a disposable candidate folder, compare against these checked-in masters and review any difference before adopting new artwork. A generator run does not overwrite or revalidate a historical release. [ARTWORK-LICENSES.txt](ARTWORK-LICENSES.txt) retains the original font and illustration credits.
-
-With the exact published PBW, a current local reference kit can be checked without an SDK rebuild:
-
-```sh
-npm run store:prepare
-npm run store:check
-```
-
-Published listings default to the exact frozen PBW under `releases/`. Preparation listings default to the freshly built candidate and retain strict ELF binding. The generated `build/store/` kit includes current explanatory documents and the publication record. It remains distinct from `releases/Dynamic-1.0.2-store-package.zip`, whose original bytes must not change. Future versions return to preparation state and follow [the release procedure](../docs/RELEASING.md).
+[Pebble submission requirements](https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission/)
+· [Dashboard release steps](https://developer.repebble.com/guides/appstore-publishing/publishing-an-app/)

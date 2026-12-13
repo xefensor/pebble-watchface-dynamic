@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "Dynamic",
   "author": "Xef",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "uuid": "cc1281f1-3b4d-45b5-b235-6881b1fd8fbd",
   "type": "watchface",
   "price": "free",
@@ -15,10 +15,10 @@
   "source_url": "https://github.com/xefensor/pebble-watchface-dynamic",
   "support_url": "https://github.com/xefensor/pebble-watchface-dynamic/issues",
   "privacy_url": "https://github.com/xefensor/pebble-watchface-dynamic/blob/main/PRIVACY.md",
-  "publication_status": "published",
+  "publication_status": "preparation",
   "store_submission_allowed": false,
   "publication_rule_url": "https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission/",
-  "publication_rule_checked_on": "2026-11-14",
+  "publication_rule_checked_on": "2026-12-11",
   "requirements": [
     "Pebble Time 2 or Round 2; current PebbleOS",
     "Current Pebble mobile app with Plugins / permissions preview enabled",
@@ -27,33 +27,32 @@
   ],
   "screenshots": {
     "emery": [
-      "emery-store-demo-20261114-four-split.png",
-      "emery-store-demo-20261114-timer-music.png",
-      "emery-store-demo-20261114-music.png",
-      "emery-store-demo-20261114-rows-dark.png",
-      "emery-store-demo-20261114-columns.png"
+      "emery-105-01-juniper-four.png",
+      "emery-105-02-classic-slate-timer.png",
+      "emery-105-03-modern-ember-music.png",
+      "emery-105-04-slate-rows.png",
+      "emery-105-05-dynamic-peek.png"
     ],
     "gabbro": [
-      "gabbro-store-demo-20261114-four-split.png",
-      "gabbro-store-demo-20261114-timer-music.png",
-      "gabbro-store-demo-20261114-music.png",
-      "gabbro-store-demo-20261114-rows-dark.png",
-      "gabbro-store-demo-20261114-columns.png"
+      "gabbro-105-01-juniper-four.png",
+      "gabbro-105-02-classic-slate-timer.png",
+      "gabbro-105-03-modern-ember-music.png",
+      "gabbro-105-04-slate-rows.png",
+      "gabbro-105-05-dynamic-peek.png"
     ]
   },
-  "remaining_publication_gates": [],
-  "review_acceptance": {
-    "date": "2026-11-13",
-    "reviewer": "Xef",
-    "decision": "Reviewed implementation accepted for stable public release preparation; no further physical-device review prerequisite.",
-    "test_coverage": "Physical watch/phone results are not claimed; see the current release review for actual evidence."
-  },
+  "remaining_publication_gates": [
+    "Confirm authenticated Developer Dashboard has no 1.0.5 draft before creating the release.",
+    "Recommended final smoke test: in-place upgrade and custom-font motion on a physical watch.",
+    "Submit only with explicit authorization; verify the live PBW hash and both supported platforms."
+  ],
   "banners": {
-    "emery": "emery-family-banner.png",
-    "gabbro": "gabbro-family-banner.png"
+    "emery": "emery-105-family-banner.png",
+    "gabbro": "gabbro-105-family-banner.png"
   },
-  "store_submission_scope": "Published reference metadata; local kit preparation neither uploads nor authorizes resubmission. Published release files remain frozen.",
-  "publication_guidance_note": "Optional 720x320 banners and exact-size unframed native screenshots. Watchface listings do not use watchapp Store icon fields; website marks are separate exports.",
+  "store_submission_scope": "Local, audited handoff. No draft upload or publication; prepare version 1.0.5 for the existing Dynamic listing.",
+  "publication_guidance_note": "Current guide specifies optional 720x320 banners and exact-size, unframed native screenshots. Watchface store icon uploads are separate from watchapp icon fields.",
   "website_url": "https://xefensor.github.io/xoce/projects/dynamic/",
-  "publication_record_file": "publication.json"
+  "upload_map_file": "upload-map.json",
+  "release_validation_file": "release-validation.json"
 }

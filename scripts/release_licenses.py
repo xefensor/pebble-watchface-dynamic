@@ -14,6 +14,7 @@ LICENSE_FILES = {
     "licenses/Apache-2.0.txt": "licenses/Apache-2.0.txt",
     "licenses/Clay-MIT.txt": "licenses/Clay-MIT.txt",
     "licenses/Clay-bundled-NOTICES.txt": "licenses/Clay-bundled-NOTICES.txt",
+    "licenses/OFL-Teko.txt": "resources/fonts/OFL-Teko.txt",
     "licenses/OFL-Fredoka.txt": "resources/fonts/OFL-Fredoka.txt",
     "licenses/OFL-RobotoCondensed.txt": "resources/fonts/OFL-RobotoCondensed.txt",
 }

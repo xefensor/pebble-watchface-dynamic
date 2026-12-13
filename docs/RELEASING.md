@@ -1,12 +1,6 @@
 # Releasing Dynamic
 
 Routine checks are in [CONTRIBUTING](../CONTRIBUTING.md). Ordinary pushes run checks only.
-The current published version is recorded in [store/publication.json](../store/publication.json);
-this procedure describes a future version, not permission to regenerate 1.0.2.
-A new version returns its listing to `preparation`, removes the current publication
-record reference and records its remaining checks; the strict fresh-build/ELF
-Store audit remains mandatory. Published reference kits may use only the exact
-hash-validated PBW and SDK-independent integrity checks, not a fresh-build claim.
 
 1. Agree a release scope and a new version when changing artifact bytes. Preserve package entrypoints, UUIDs, dependency pins and licences unless that release explicitly changes them.
 2. Run portable checks and a fresh candidate build/package audit. Complete the relevant emulator, phone and watch checks, recording any gaps.
@@ -62,3 +56,14 @@ establish real-device validation.
 Manual dispatch follows [GitHub’s workflow event
 documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch).
 [History](history/index.md) retains earlier policies and QA context.
+
+## Refresh Dynamic's native preview and Store gallery
+
+Run the candidate playback on each supported emulator with
+`scripts/capture-stage-matrix.py PLATFORM CAPTURE_PBW OUTPUT SDK_DATA --matrix --pairs --release-gallery`.
+Use `scripts/generate-stage-previews.py CAPTURE_PBW EMERY_OUTPUT GABBRO_OUTPUT`
+to embed the 48 editor frames and build again. Then run
+`scripts/refresh-store-gallery.py CAPTURE_PBW EMERY_OUTPUT GABBRO_OUTPUT --upload-pbw FINAL_PBW`.
+The Store check rejects a gallery captured from a different renderer, an
+upload map pointing to another PBW, and dimensions or checksums that differ.
+The commands don't access the Developer Dashboard.

@@ -151,6 +151,7 @@ function summaryPresets(options){
     {name:'direction-long-value',records:[{id:'long-route',type:'standard',name:'Maps',icon:'navigation',headline:{type:'value',value:'1234567890123',unit:'mi',symbol:'turn-left'}}]},
     {name:'direction-formatted-value',records:[{id:'fraction-route',type:'standard',name:'Maps',icon:'navigation',headline:{type:'value',value:'¼',unit:'mi',symbol:'turn-right'}}]}
   ];
+  if(options.decorationTest)specs.push({name:'paused-timer-alone',records:[{...timer(),state:'paused',headline:{type:'clock',mode:'countdown',seconds:151}}]});
   specs.push({name:'paused-value-state-unfit',records:[music,{id:'counter',type:'standard',name:'Counter',icon:'workout',state:'paused',headline:{type:'value',value:'123456789012345678'}}]});
   let sequence=options.sequence||100;
   const presets=[];

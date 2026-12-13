@@ -3,7 +3,8 @@ A Pebble watchface that makes room for your day.
 Keep a clear clock above your chosen readings. When music or a countdown is active, Dynamic rearranges the space to show it alongside the time.
 
 - Choose Columns, Stacked rows or Four when idle. The four-reading grid keeps your selected pair when an activity or Timeline Peek needs room.
-- Set separate colours for the clock and details, with day and night palettes.
+- Set separate colours for the clock and details. Start from any of six palettes, use a dark look at any time of day, or choose your own line colours.
+- Switch between Dynamic, Pebble Modern (Teko), and Pebble Classic (LECO), or customize fonts for individual roles.
 - Hide reading titles or enable shake to switch your reading pair.
 - Show music with its title, artist and available artwork.
 - Choose and order your Activities: ongoing updates such as a Timer countdown. A smaller secondary summary appears when space allows.

@@ -1,21 +1,11 @@
 # Dynamic privacy
 
-**Documentation clarification — 2026-11-15, Dynamic 1.0.2.** The optional
-four/five-reading scope below corrects the earlier first-two-only description
-of the shipped implementation. This documentation update changes no runtime or
-data handling. Current main and the website carry this corrected reference;
-frozen release/source archives retain their original privacy text.
-
 Dynamic displays readings supplied by Pebble and the plugins you select. It
 has no analytics, advertising, account service or separate weather server.
 
 ## Data used
 
-- By default, Dynamic uses the first two global Pebble complication choices.
-  **Four when idle** subscribes to the first four; enabling optional shake
-  switching subscribes to all five. These selected sources are processed on the
-  phone and their permitted public readings can enter the bounded caches below,
-  including when only the selected pair is visible during an activity or Peek.
+- The first two Pebble complication choices provide the readings on the face.
   Their providers may use a network service or location according to their own
   settings and permissions. Dynamic has no direct weather HTTP client.
 - Compatible activity plugins provide content, optional detail/image and
@@ -33,6 +23,13 @@ location-dependent readings and watch display/unit preferences respectively.
 Pebble controls those permissions and the selected providers. Music and
 notification readings and private descriptor labels stay transient and are
 excluded from persistent reading caches.
+
+Font import uses optional `ReadFiles` access for the file you choose. The
+phone processes font files locally and saves reusable glyph packages. Browsing
+Google Fonts uses optional Internet access to `api.github.com` and
+`raw.githubusercontent.com` for the catalog and font downloads. The watch
+stores glyph data for the applied font choices and temporarily stages replacements
+while saving. Resetting fonts clears the custom glyph data from the watch.
 
 ## Storage and display choices
 

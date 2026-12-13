@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.5
+
+- Three coordinated font presets: Dynamic, Pebble Modern (Teko), and Pebble Classic (LECO). Custom fonts and per-role choices are still available.
+- Slate, Ember, and Juniper each have light and dark variants. Apply any variant to either palette and customize the decorative lines separately.
+- Refined layouts for two activities and tighter complication and activity text. Custom-font track changes retain intermediate frames when a draw runs late.
+- Existing saved settings are kept. Manual Day and Night and Follow Quiet Time still work; automatic Pebble system theme is not included.
+
+## 1.0.4
+
+- Added an optional US-style date and refined activity layouts, complications and custom-font animations.
+- Reduced redundant watch and phone updates.
+- Manual Light/Dark and Follow Quiet Time remain available. Following Pebble system appearance is not included in this release.
+
 ## 1.0.2
 
 - New XOCE launcher icon.

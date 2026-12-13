@@ -8,6 +8,25 @@ test('current application status version is separate from historical capture ver
   assert.equal(require('../src/pkjs/settings-preview-all').applicationVersion,require('../package.json').version);
 });
 
+test('active layout preview preserves the verified native capture on both watch shapes',()=>{
+  const active=require('../src/pkjs/settings-preview-all');
+  const capture=require('../store/capture-provenance.json');
+  for(const [platform,sample,size] of [['emery',active,[200,228]],['gabbro',active.round,[260,260]]]){
+    assert.equal(sample.version,capture.version,'Capture version comes from the actual capture PBW');
+    assert.equal(sample.source.candidateSourcePbwSha256,capture.capturePbwSha256);
+    assert.deepEqual(sample.source.nativeRendererIdentity,capture.renderer[platform]);
+    assert.deepEqual(Object.keys(sample.frames).sort(),Object.keys(preview.frames).sort());
+    const seen=new Set();
+    for(const frame of Object.values(sample.frames)){
+      const png=Buffer.from(frame.src.split(',')[1],'base64');
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],size);
+      assert.equal(crypto.createHash('sha256').update(png).digest('hex'),frame.sha256);
+      seen.add(frame.sha256);
+    }
+    assert.equal(seen.size,24);
+  }
+});
+
 test('offline settings have every native preset and intact 200×228 PNGs',()=>{
   assert.equal(preview.version,'1.0.1','Retain original historical preview version');
   const expected=[];

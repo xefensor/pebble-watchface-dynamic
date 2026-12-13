@@ -1,11 +1,10 @@
 {
   "schemaVersion": 1,
   "publication_status": "published",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "uuid": "cc1281f1-3b4d-45b5-b235-6881b1fd8fbd",
-  "store_url": "https://apps.repebble.com/5db601a9303a4eb7baa90331",
-  "github_release_url": "https://github.com/xefensor/pebble-watchface-dynamic/releases/tag/v1.0.2",
-  "pbw_url": "https://github.com/xefensor/pebble-watchface-dynamic/releases/download/v1.0.2/Dynamic-1.0.2.pbw",
-  "pbw_sha256": "4abb6fcc9197f60d0f69e235030043a09ef03629336e6c59c1e6b35e5eb915ca",
-  "verified_on": "2026-11-15"
+  "store_url": "https://apps.repebble.com/dynamic_5db601a9303a4eb7baa90331",
+  "pbw_url": "https://appstore-api.repebble.com/api/assets/pbw/5db601a9303a4eb7baa90331/1.0.5/153c8fc5-5ad7-4aef-b7bf-b49f8d6b3514.pbw",
+  "pbw_sha256": "cc2b064307818ec89a75e487ae568bf0e105b3bd610daf71ef565e4447584fe7",
+  "verified_on": "2026-12-13"
 }

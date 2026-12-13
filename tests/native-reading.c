@@ -133,6 +133,13 @@ int main(void) {
       .semantic_kind=COMPLICATION_SEMANTIC_GENERIC,.source_kind=COMPLICATION_SOURCE_WEATHER};
   strcpy(slot.label,"precipitation");
   assert(!strcmp(reading_caption(&slot,slot.semantic_kind,0,"en",caption,sizeof(caption)),"RAIN"));
+  slot.semantic_kind=COMPLICATION_SEMANTIC_PRECIPITATION;
+  strcpy(slot.label,"Chance of rain");
+  assert(!*reading_caption(&slot,slot.semantic_kind,0,"en",caption,sizeof(caption)));
+  strcpy(slot.label,"Rain chance · Brno");
+  assert(!strcmp(reading_caption(&slot,slot.semantic_kind,0,"en",caption,sizeof(caption)),"Rain chance · Brno"));
+  slot.semantic_kind=COMPLICATION_SEMANTIC_GENERIC;
+  strcpy(slot.label,"precipitation");
   assert(!strcmp(reading_caption(&slot,slot.semantic_kind,0,"cs",caption,sizeof(caption)),"DÉŠŤ"));
   assert(reading_semantic(&slot,&percent,true)==COMPLICATION_SEMANTIC_GENERIC);
   strcpy(slot.label,"Praha");
@@ -164,6 +171,9 @@ int main(void) {
       if(reading_color_contrasts(foreground,background,4500))
         assert(reading_color_contrasts(secondary,background,4500));
       assert(reading_color_contrasts(reading_accent_ink(foreground,background,foreground),background,2000));
+      const uint8_t panel_accent=reading_panel_accent_ink(foreground,background);
+      assert(reading_color_contrasts(panel_accent,background,3000));
+      if(reading_color_contrasts(foreground,background,3000))assert(panel_accent==foreground);
     }
   }
   assert(reading_warning_ink(0xff)==0xe4); // Existing amber on white remains.

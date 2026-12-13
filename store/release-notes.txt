@@ -1,4 +1,4 @@
-- New XOCE launcher icon.
-- Clearer settings help and more stable status messages.
-- Improved keyboard navigation for colour palettes and labelled layout previews.
-- The current app version is now kept separate from historical preview-image versions.
+- Three coordinated font presets: Dynamic, Pebble Modern (Teko), and Pebble Classic (LECO). Custom fonts and per-role choices are still available.
+- Slate, Ember, and Juniper each have light and dark variants. Apply any variant to either palette and customize the decorative lines separately.
+- Refined layouts for two activities and tighter complication and activity text. Custom-font track changes retain intermediate frames when a draw runs late.
+- Existing saved settings are kept. Manual Day and Night and Follow Quiet Time still work; automatic Pebble system theme is not included.

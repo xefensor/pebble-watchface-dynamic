@@ -89,3 +89,80 @@ test('adaptive grid is saved, delivered and reopened as the same layout choice',
  const reopened=create({storage:r.storage}).status();
  assert.equal(reopened.settings.READING_LAYOUT,2);assert.equal(reopened.delivery.applied,true);
 });
+
+test('duplicate successful native receipts do not rewrite durable delivery status',()=>{
+ const r=rig(saved());let writes=0;const setter=r.storage.setItem;
+ r.storage.setItem=(key,value)=>{if(key===display.key)writes++;setter(key,value);};
+ assert.ok(r.controller.reconcile(true));
+ const receipt=frame(r);
+ assert.ok(r.controller.receive(receipt));
+ const afterFirst=writes;
+ for(let i=0;i<20;i++)assert.ok(r.controller.receive(receipt));
+ assert.equal(writes,afterFirst);
+ const rejected=receipt.slice();rejected[2]=1;
+ assert.equal(r.controller.receive(rejected),false);
+ assert.equal(r.controller.status().delivery.applied,false);
+ assert.ok(r.controller.receive(receipt));
+ assert.equal(r.controller.status().delivery.applied,true);
+ assert.equal(writes,afterFirst+2,'a genuine failure and its later success must both persist');
+});
+test('initial display delivery reuses reconciled settings, but a delayed retry rereads shared storage',()=>{
+ const r=rig(saved());let settingsReads=0;const getter=r.storage.getItem;
+ r.storage.getItem=key=>{if(key==='clay-settings')settingsReads++;return getter(key);};
+ assert.ok(r.controller.reconcile(true));assert.equal(r.sent.length,1);assert.equal(settingsReads,2);
+ r.sent[0].failure();r.run();
+ assert.equal(settingsReads,3);assert.equal(r.sent.length,2);
+ assert.deepEqual(frame(r,0),frame(r,1));
+});
+
+test('decorations default on, and off requires a watch that confirms the new field',()=>{
+ const legacy=selected();delete legacy.SHOW_DECORATIONS;
+ const r=rig({'clay-settings':JSON.stringify(legacy)});
+ assert.equal(state.read(r.storage).SHOW_DECORATIONS,true);
+ assert.equal(state.save(r.storage,selected({SHOW_DECORATIONS:false,FONT_CLOCK:3,FONT_WATCHFACE:1})).ok,true);
+ const v=display.values(state.read(r.storage));assert.equal(v.length,28);assert.equal(v[27],0);
+ r.controller.reconcile(true);assert.equal(r.sent.length,0);
+ r.controller.receive(display.encode(display.values(legacy),0,0,true,true,true));
+ assert.equal(r.controller.status().delivery.applied,false);assert.equal(r.sent.length,0);
+ r.controller.receive(display.encode(display.values(legacy),0,0,true,true,true,true));
+ const request=frame(r);assert.equal(request.length,120);
+ assert.equal(display.decode(request).values[27],0);
+ assert.equal(display.decode(request).decorations,true);
+ const old=display.encode(v.slice(0,27),display.decode(request).revision,0,false,true,true);
+ assert.equal(r.controller.receive(old),false);
+ assert.equal(r.controller.receive(request),true);
+ assert.equal(r.controller.status().settings.SHOW_DECORATIONS,false);
+ const reopen=create({storage:r.storage}).status();assert.equal(reopen.delivery.applied,true);
+});
+
+test('separate decoration colors negotiate v6 and preserve auto versus explicit black',()=>{
+ const r=rig(saved({USE_DECORATION_COLOR:true,DECORATION_COLOR:0,NIGHT_USE_DECORATION_COLOR:true,NIGHT_DECORATION_COLOR:0x234567}));
+ const v=display.values(state.read(r.storage));assert.equal(v.length,30);
+ assert.deepEqual(v.slice(28),[0,0x234567]);
+ assert.ok(r.controller.reconcile(true));assert.equal(r.sent.length,0);
+ r.controller.receive(display.encode(display.values(selected()),0,0,true,true,true,true));
+ assert.equal(r.controller.status().delivery.applied,false);assert.equal(r.sent.length,0);
+ r.controller.receive(display.encode(display.values(selected()),0,0,true,true,true,true,true));
+ const request=frame(r);assert.equal(request.length,128);assert.equal(display.decode(request).decorationColors,true);
+ const revision=display.decode(request).revision;
+ assert.equal(r.controller.receive(display.encode(v.slice(0,28),revision)),false);
+ assert.equal(r.controller.receive(request),true);
+ assert.equal(r.controller.status().settings.NIGHT_DECORATION_COLOR,0x234567);
+ assert.equal(display.decode(display.encode(v.slice(0,29).concat(0x1000001),1)),null);
+ const reset=selected({DECORATION_COLOR:0x123456});
+ assert.ok(state.save(r.storage,reset).ok);
+ assert.equal(state.read(r.storage).DECORATION_COLOR,0x123456);
+ assert.equal(display.values(reset).length,21);
+ r.controller.reconcile(false);
+ assert.equal(frame(r).length,128);
+ assert.equal(frame(r)[123],1);assert.equal(frame(r)[127],1);
+ assert.equal(r.controller.receive(frame(r)),true);
+});
+test('new phone adopts the watch’s Day and Night decoration choices',()=>{
+ const r=rig();
+ const v=display.values(selected({USE_DECORATION_COLOR:true,DECORATION_COLOR:0xaa5500,NIGHT_USE_DECORATION_COLOR:true,NIGHT_DECORATION_COLOR:0}));
+ r.controller.receive(display.encode(v,4,0,true));
+ const s=state.read(r.storage);
+ assert.equal(s.USE_DECORATION_COLOR,true);assert.equal(s.DECORATION_COLOR,0xaa5500);
+ assert.equal(s.NIGHT_USE_DECORATION_COLOR,true);assert.equal(s.NIGHT_DECORATION_COLOR,0);
+});

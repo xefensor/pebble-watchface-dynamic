@@ -8,14 +8,12 @@ A watchface for **Pebble Time 2 and Round 2** with an animated Fredoka clock, co
 
 <a name="download"></a>
 
-## Install Dynamic 1.0.2
-
-- [View in Pebble Store](https://apps.repebble.com/5db601a9303a4eb7baa90331)
-- [Download the matching PBW](https://github.com/xefensor/pebble-watchface-dynamic/releases/download/v1.0.2/Dynamic-1.0.2.pbw)
-- [Release notes, source, debug files and checksums](https://github.com/xefensor/pebble-watchface-dynamic/releases/tag/v1.0.2)
+## Install Dynamic
+- [Get the current published version in Pebble Store](https://apps.repebble.com/dynamic_5db601a9303a4eb7baa90331)
+- [Previous GitHub releases and checksums](https://github.com/xefensor/pebble-watchface-dynamic/releases)
 - [Illustrated setup and product screenshots](https://xefensor.github.io/xoce/projects/dynamic/)
 
-Version 1.0.2 is published in GitHub Releases and Pebble Store. Open a downloaded PBW with the official Pebble phone app. No separate XOCE app or library installation is needed. [Older releases](https://github.com/xefensor/pebble-watchface-dynamic/releases) retain their original files and evidence; they are not the current installation recommendation.
+This checkout matches **Dynamic 1.0.5** on the Pebble Store. The [exact published PBW](https://appstore-api.repebble.com/api/assets/pbw/5db601a9303a4eb7baa90331/1.0.5/153c8fc5-5ad7-4aef-b7bf-b49f8d6b3514.pbw) is separate from the Follow Pebble sideload preview. No separate XOCE app or library installation is needed for the watchface.
 
 ## Choose the space your readings need
 
@@ -57,7 +55,7 @@ npm run build
 npm run check:artifact
 ```
 
-The exact app-bundled dependencies are Core **0.6.1-dev.1**, Activities **0.4.5** and UI **0.1.3** in `vendor/`. These snapshots are separate from independently published library versions. Build outputs belong under ignored `build/`; published PBWs, archives and historical evidence remain frozen.
+The exact app-bundled dependencies are Core **0.6.1-dev.2**, Activities **0.4.6-dev.4** and UI **0.1.4-dev.2** in `vendor/`. These snapshots are separate from independently published library versions. Build outputs belong under ignored `build/`; published PBWs, archives and historical evidence remain frozen.
 
 [Release procedure](docs/RELEASING.md) · [Current publication record](store/publication.json) · [History](docs/history/index.md).
 

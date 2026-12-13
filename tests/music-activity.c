@@ -14,12 +14,16 @@ static ActivityLayout build(const char *artist,unsigned size,bool secondary,bool
       true,false,false,secondary,image,false,true,dynamic_music_artist_point(type),type.secondary,
       top,measure,measure,NULL,&out,type.body,type.secondary,30);
   assert(out.main.count&&out.point==type.body&&out.footer_point==dynamic_music_artist_point(type));
-  assert(out.icon_size==40&&out.icon_top==176&&out.footer_left==58&&out.footer_width==132);
+  const int primary_bottom=out.secondary?out.secondary_top-4:216;
+  const int default_icon=out.secondary?28:40,icon_size=out.icon_size,body_width=180-icon_size-8;
+  assert(icon_size==default_icon||icon_size==22);
+  if(icon_size==22)assert(out.footer.count<=1);
+  assert(out.icon_size==icon_size&&out.icon_top==primary_bottom-icon_size&&out.footer_left==18+icon_size&&out.footer_width==body_width);
   assert(out.footer.count<=2);
   int footer_top=out.icon_top;
   for(int i=0;i<out.footer.count;++i) {
     const MusicTextMetrics ink=measure(NULL,out.footer.text[i],out.footer_point);
-    assert(ink.width<=132);
+    assert(ink.width<=body_width);
     const int top=out.footer_baseline[i]-ink.ascent;
     if(top<footer_top)footer_top=top;
     if(i)assert(top>=out.footer_baseline[i-1]+
@@ -27,7 +31,7 @@ static ActivityLayout build(const char *artist,unsigned size,bool secondary,bool
   }
   if(out.footer.count) {
     const int last=out.footer.count-1;
-    assert(out.footer_baseline[last]+measure(NULL,out.footer.text[last],out.footer_point).descent==216);
+    assert(out.footer_baseline[last]+measure(NULL,out.footer.text[last],out.footer_point).descent==primary_bottom);
   }
   const int last=out.main.count-1;
   assert(out.main_baseline[last]+measure(NULL,out.main.text[last],out.point).descent==footer_top-8);
@@ -57,8 +61,8 @@ int main(void) {
   ActivityLayout overflow=build(boundary,1,false,false,86);
   assert(overflow.footer.count==2&&!overflow.footer.complete);
   assert(strstr(overflow.footer.text[1],"…"));
-  // A tall two-line artist yields the optional row before hiding the song.
+  // A tall artist compacts before removing a valid companion activity.
   ActivityLayout required=build("Žluťoučký kůň Žluťoučký kůň Žluťoučký kůň",2,true,false,106);
-  assert(!required.secondary&&required.main.count&&required.footer.count==2);
+  assert(required.secondary&&required.main.count&&required.footer.count==1&&required.icon_size==22);
   return 0;
 }

@@ -7,6 +7,7 @@ The third-party components below retain their own licenses.
 | Component | Copyright / attribution | License text |
 | --- | --- | --- |
 | Dynamic | Dynamic watchface by Xef | [LICENSE](LICENSE) |
+| Teko SemiBold clock outlines | Copyright 2023 The Teko Project Authors | [SIL Open Font License 1.1](resources/fonts/OFL-Teko.txt) |
 | Pebble Watchface Core | Xef; inherited Halftone attribution is retained | [Core license](licenses/pebble-watchface-core-LICENSE.txt) |
 | Pebble Activities | Xef; inherited Halftone attribution is retained | [Activities license](licenses/pebble-activities-LICENSE.txt) |
 | Pebble SDK injected `_pkjs_shared_additions.js` | Copyright 2024 Google LLC | [Apache License 2.0](licenses/Apache-2.0.txt) |
@@ -14,6 +15,10 @@ The third-party components below retain their own licenses.
 | Clay bundled helpers and generated styles | Buffer, base64-js, deepcopy, ieee754, isarray, toSource, Minified.js / JSON-js and Bourbon | [Full component notices](licenses/Clay-bundled-NOTICES.txt) |
 | Fredoka clock font and derived outlines | Copyright 2016 The Fredoka Project Authors | [SIL Open Font License 1.1](resources/fonts/OFL-Fredoka.txt) |
 | Roboto Condensed body fonts and derived metrics | Copyright 2011 The Roboto Project Authors | [SIL Open Font License 1.1](resources/fonts/OFL-RobotoCondensed.txt) |
+
+The bundled phone settings page includes Fontkitten and tiny-inflate under
+the MIT license. Their version and integrity are pinned in the lockfile, and
+the full notices are embedded in the configuration page.
 
 Font source snapshots, hashes and derivation details are recorded in
 [font provenance](resources/fonts/font-provenance.json). The exact library releases
@@ -32,7 +37,7 @@ License packaging does not alter the SDK's compiled watch or phone payloads.
 
 ## XOCE shared UI
 
-The locally pinned `pebble-xoce-ui` 0.1.0 library supplies shared native drawing
+The locally pinned `pebble-xoce-ui` 0.1.4-dev.2 library supplies shared native drawing
 and phone-settings styles. It is authored by Xef and uses the same PolyForm
 Noncommercial license as this application. Its sources and license are included
 in the committed vendor archive; it is not a separately installed service.

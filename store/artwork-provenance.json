@@ -23,30 +23,30 @@
     "Clear text margins"
   ],
   "files": {
-    "emery-family-banner.svg": "b6b5cbf14c008eb5e9e4c550e9ba49e4fc2382c3a9281544424b706d4a418953",
-    "emery-family-banner.png": "445a5c2cd17c32e427064e6a5b1033f45294709676474cecb1389521f0bcd082",
-    "gabbro-family-banner.svg": "b3ca182964b17437ed7515e670d055a0b5c0f66a0b7bb3beae4a40a843d26b6c",
-    "gabbro-family-banner.png": "edf55ea4dcac39f2fc72857b5abd1a10acdba62a114fa55c02c48a60cb2142d2"
+    "emery-105-family-banner.svg": "2a2e922245dafe67df1690302358bd9b3e2bdab1e3c85e81e398d4f2c8d76902",
+    "emery-105-family-banner.png": "1b558003c0c26fe418086c4545a3a8b50f12f55add8f356482f04edb51b9072f",
+    "gabbro-105-family-banner.svg": "61526650408ff9e8b0ca64b67bd64b240872cc33c65a6d44e7d1927462376f10",
+    "gabbro-105-family-banner.png": "7babffecbdc0e18fc3e69021e4087fd58012f12f85384adc3c4867c76dbc5e51"
   },
   "banners": {
     "emery": {
-      "file": "emery-family-banner.png",
+      "file": "emery-105-family-banner.png",
       "platform": "emery",
-      "screenshot": "emery-store-demo-20261114-four-split.png",
-      "screenshotSha256": "c21acf77e1342ec4c479b3a697439ecbf6eaa26f4fc85fe96216789e001c3551",
+      "screenshot": "emery-105-01-juniper-four.png",
+      "screenshotSha256": "80121c369519c3b075660946283eab3e6ff807e38c93763587060d8d8162f1e8",
       "composition": "Modular blue geometry echoes the flexible readings and activity space.",
       "illustration": "Original XOCE vector watch illustration; supplied native capture embedded unchanged at native pixel size."
     },
     "gabbro": {
-      "file": "gabbro-family-banner.png",
+      "file": "gabbro-105-family-banner.png",
       "platform": "gabbro",
-      "screenshot": "gabbro-store-demo-20261114-four-split.png",
-      "screenshotSha256": "edab0330b313e3cb9bfad86e8077ad1e23d1f2d3b75b2e70fe3df28e3ab0fd31",
+      "screenshot": "gabbro-105-01-juniper-four.png",
+      "screenshotSha256": "642064ffa68be8671c28242bda3cec4d42e1d561dea5a81a8331c8563632c828",
       "composition": "Modular blue geometry echoes the flexible readings and activity space.",
       "illustration": "Original XOCE vector watch illustration; supplied native capture embedded unchanged at native pixel size."
     }
   },
   "source": "artwork/generate-artwork.py",
-  "screenshotPolicy": "Raw captures and PBW files are unchanged. Example data comes from supplied emulator captures, not physical hardware.",
+  "screenshotPolicy": "Unaltered current native emulator PNGs with synthetic demonstration data.",
   "icons": "Banner generation leaves current product marks and Store icons unchanged. Their separate refresh is owned by artwork/generate-icons.py and artwork/apply-icons.py."
 }
