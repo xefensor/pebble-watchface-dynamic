@@ -26,6 +26,7 @@ module.exports = [
     {"type":"select","messageKey":"DATE_FORMAT","defaultValue":0,"label":"Date format","serializeValueAs":"integer","options":[{"label":"Day–month (31.12.)","value":0},{"label":"Month–day (12/31)","value":1}]},
     {"type":"toggle","messageKey":"ANIMATIONS","defaultValue":true,"label":"Animations","description":"Short transitions when activities change."},
     {"type":"toggle","messageKey":"SHOW_DECORATIONS","defaultValue":true,"label":"Decorations","description":"Show decorative lines and dividers without changing readings or activities."},
+    {"type":"toggle","messageKey":"BLACK_CORNERS","defaultValue":false,"label":"Black corners","description":"Round the display into the black bezel on Pebble Time 2."},
     {"type":"toggle","messageKey":"SHOW_STATUS","defaultValue":true,"label":"Status indicators","description":"Low watch or phone battery and lost connection."},
   ]},
   {type:'section',items:[

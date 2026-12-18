@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "Dynamic",
   "author": "Xef",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "uuid": "cc1281f1-3b4d-45b5-b235-6881b1fd8fbd",
   "type": "watchface",
   "price": "free",
@@ -27,30 +27,30 @@
   ],
   "screenshots": {
     "emery": [
-      "emery-105-01-juniper-four.png",
-      "emery-105-02-classic-slate-timer.png",
-      "emery-105-03-modern-ember-music.png",
-      "emery-105-04-slate-rows.png",
-      "emery-105-05-dynamic-peek.png"
+      "emery-106-01-juniper-four.png",
+      "emery-106-02-classic-slate-timer.png",
+      "emery-106-03-modern-ember-music.png",
+      "emery-106-04-slate-rows.png",
+      "emery-106-05-dynamic-peek.png"
     ],
     "gabbro": [
-      "gabbro-105-01-juniper-four.png",
-      "gabbro-105-02-classic-slate-timer.png",
-      "gabbro-105-03-modern-ember-music.png",
-      "gabbro-105-04-slate-rows.png",
-      "gabbro-105-05-dynamic-peek.png"
+      "gabbro-106-01-juniper-four.png",
+      "gabbro-106-02-classic-slate-timer.png",
+      "gabbro-106-03-modern-ember-music.png",
+      "gabbro-106-04-slate-rows.png",
+      "gabbro-106-05-dynamic-peek.png"
     ]
   },
   "remaining_publication_gates": [
-    "Confirm authenticated Developer Dashboard has no 1.0.5 draft before creating the release.",
+    "Confirm authenticated Developer Dashboard has no 1.0.6 draft before creating the release.",
     "Recommended final smoke test: in-place upgrade and custom-font motion on a physical watch.",
     "Submit only with explicit authorization; verify the live PBW hash and both supported platforms."
   ],
   "banners": {
-    "emery": "emery-105-family-banner.png",
-    "gabbro": "gabbro-105-family-banner.png"
+    "emery": "emery-106-family-banner.png",
+    "gabbro": "gabbro-106-family-banner.png"
   },
-  "store_submission_scope": "Local, audited handoff. No draft upload or publication; prepare version 1.0.5 for the existing Dynamic listing.",
+  "store_submission_scope": "Local, audited handoff. No draft upload or publication; prepare version 1.0.6 for the existing Dynamic listing.",
   "publication_guidance_note": "Current guide specifies optional 720x320 banners and exact-size, unframed native screenshots. Watchface store icon uploads are separate from watchapp icon fields.",
   "website_url": "https://xefensor.github.io/xoce/projects/dynamic/",
   "upload_map_file": "upload-map.json",

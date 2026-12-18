@@ -1,0 +1,4 @@
+8f48faa404d193df0de7ef7ffa7169ba73cae5defc1204d089b4d064cf3c3547  Dynamic-1.0.6-debug.zip
+d1fd686b751707c6ecea57355b36db5335e4e25af04c5193aa8b00ff97b740b9  Dynamic-1.0.6-source.zip
+f246ce7981ca3f064f08e9fa4297b9a39a717d6ca6db8a125f4da52548815e81  Dynamic-1.0.6-store-package.zip
+f037ee9fab4feaf100428d266cf161253a9e5ea0ad39b8551d3f8e52797f34bf  Dynamic-1.0.6.pbw

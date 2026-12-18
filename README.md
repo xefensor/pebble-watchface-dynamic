@@ -13,7 +13,7 @@ A watchface for **Pebble Time 2 and Round 2** with an animated Fredoka clock, co
 - [Previous GitHub releases and checksums](https://github.com/xefensor/pebble-watchface-dynamic/releases)
 - [Illustrated setup and product screenshots](https://xefensor.github.io/xoce/projects/dynamic/)
 
-This checkout matches **Dynamic 1.0.5** on the Pebble Store. The [exact published PBW](https://appstore-api.repebble.com/api/assets/pbw/5db601a9303a4eb7baa90331/1.0.5/153c8fc5-5ad7-4aef-b7bf-b49f8d6b3514.pbw) is separate from the Follow Pebble sideload preview. No separate XOCE app or library installation is needed for the watchface.
+This checkout contains **Dynamic 1.0.6**. On Time 2, turn on **Black corners** under **Layout → Display** to blend the face into the bezel. It is off by default and does not change Round 2. No separate XOCE app or library installation is needed for the watchface.
 
 ## Choose the space your readings need
 

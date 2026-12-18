@@ -28,10 +28,11 @@ reveals an invalid field before focusing it; asynchronous status must not change
 the screen, focus or scroll. Historical browser/emulator results do not validate a
 new build. Keep portable, packaged, simulated transport and real-device claims distinct.
 
-Native display keys **80** and **81** hold version-3 snapshots with typography
-choices. Key **82** selects the committed snapshot. Verify the staged snapshot
-before switching the selector. Keys **79** and **78** mirror the earlier 92-
-and 60-byte formats. Keep raw RGB values before Pebble's GColor quantization.
+Native display keys **92** and **93** hold version-7 snapshots including Black
+corners. Key **94** selects the committed snapshot. Verify the staged snapshot
+before switching the selector. Versions 3–6 keep their own verified slot
+mirrors; keys **79** and **78** mirror the earlier 92- and 60-byte formats.
+Keep raw RGB values before Pebble's GColor quantization.
 A profile or font change invalidates measured activity layout and painted-role
 cache before repaint. The complication shelf only reuses geometry for fixed
 readings with unchanged states, selected page and language. Settings, a new

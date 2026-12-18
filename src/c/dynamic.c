@@ -78,6 +78,9 @@ typedef struct {
 static HourlyRain s_hourly_rain;
 static Window *s_window;
 static Layer *s_window_layer, *s_background_layer, *s_context_layer;
+#ifdef PBL_PLATFORM_EMERY
+static Layer *s_bezel_layer;
+#endif
 static GColor s_background_color, s_text_color, s_accent_color;
 static uint32_t s_decoration_rgb=DISPLAY_DECORATION_AUTO;
 static GColor s_day_colors[3],s_night_colors[3];
@@ -218,6 +221,9 @@ static MusicTextMetrics prv_activity_clock_measure(void *context,const char *tex
 static void prv_activity_reset(void);
 static int prv_activity_top(void);
 static void prv_apply_colors(void);
+#ifdef PBL_PLATFORM_EMERY
+static void prv_sync_bezel(void);
+#endif
 static void prv_activity_clock_schedule(void);
 static void prv_cancel_motion(void);
 static void prv_schedule_motion(void);
@@ -2522,6 +2528,7 @@ static void prv_display_reply(const DisplayPreferences *v,uint8_t status,uint8_t
   else if(s_native->display_reply_size==DISPLAY_V3_BYTES)display_encode_v3(v,status,flags,s_native->display_reply);
   else if(s_native->display_reply_size==DISPLAY_V4_BYTES)display_encode_v4(v,status,flags,s_native->display_reply);
   else if(s_native->display_reply_size==DISPLAY_V5_BYTES)display_encode_v5(v,status,flags,s_native->display_reply);
+  else if(s_native->display_reply_size==DISPLAY_V6_BYTES)display_encode_v6(v,status,flags,s_native->display_reply);
   else {
     s_native->display_reply_size=DISPLAY_BYTES;
     display_encode(v,status,flags,s_native->display_reply);
@@ -2620,6 +2627,10 @@ static __attribute__((noinline)) void prv_receive_display(DictionaryIterator *it
     bool *layout_changed,bool *clock_changed,bool *background_changed) {
   DisplayPreferences next=s_native->display;
   Tuple *request=dict_find(iterator,MESSAGE_KEY_DISPLAY_PREFERENCES);uint8_t status=0,flags=0;
+  if(prv_context_request_value(request)==1){
+    prv_display_reply(&s_native->display,DISPLAY_APPLIED,DISPLAY_HELLO);
+    return;
+  }
   bool valid=false;
   if(request)valid=request->type==TUPLE_BYTE_ARRAY&&display_decode(request->value->data,request->length,&next,&status,&flags)&&next.revision&&!status&&!flags;
   else {
@@ -2639,7 +2650,8 @@ static __attribute__((noinline)) void prv_receive_display(DictionaryIterator *it
     memcpy(next.value+DISPLAY_FONTS,s_native->display.value+DISPLAY_FONTS,FONT_ROLES*sizeof(uint32_t));
   if(valid&&request&&request->length<DISPLAY_V4_BYTES)next.value[DISPLAY_DATE]=s_native->display.value[DISPLAY_DATE];
   if(valid&&request&&request->length<DISPLAY_V5_BYTES)next.value[DISPLAY_DECORATIONS]=s_native->display.value[DISPLAY_DECORATIONS];
-  if(valid&&request&&request->length<DISPLAY_BYTES){
+  if(valid&&request&&request->length<DISPLAY_BYTES)next.value[DISPLAY_BLACK_CORNERS]=s_native->display.value[DISPLAY_BLACK_CORNERS];
+  if(valid&&request&&request->length<DISPLAY_V6_BYTES){
     next.value[DISPLAY_DECORATION_DAY]=s_native->display.value[DISPLAY_DECORATION_DAY];
     next.value[DISPLAY_DECORATION_NIGHT]=s_native->display.value[DISPLAY_DECORATION_NIGHT];
   }
@@ -2664,6 +2676,9 @@ static __attribute__((noinline)) void prv_receive_display(DictionaryIterator *it
       *layout_changed|=next.value[DISPLAY_TEXT_SIZE]!=s_native->display.value[DISPLAY_TEXT_SIZE]||next.value[DISPLAY_ANIMATIONS]!=s_native->display.value[DISPLAY_ANIMATIONS];
       if(*layout_changed){activity_navigation_update(&s_native->navigation,s_session.token,s_activities.snapshot.view_sequence,ACTIVITY_NAV_ABSENT,ACTIVITY_NAV_ABSENT,0,0,(uint32_t)time(NULL));}
       prv_display_apply(&next);
+#ifdef PBL_PLATFORM_EMERY
+      prv_sync_bezel();
+#endif
       prv_display_reply(&next,DISPLAY_APPLIED,request?0:DISPLAY_HELLO);
     }else if(request)prv_display_reply(&next,DISPLAY_SAVE_FAILED,0);
   }
@@ -2794,6 +2809,35 @@ static void prv_outbox_sent(DictionaryIterator *iterator, void *context) {
 }
 
 
+#ifdef PBL_PLATFORM_EMERY
+static void prv_draw_bezel(Layer *layer,GContext *ctx) {
+  // 22 px circle sampled at pixel centres, grouped into equal-width runs.
+  static const uint8_t runs[][3]={{0,17,1}, {1,14,1}, {2,12,1}, {3,10,1}, {4,9,1}, {5,7,1}, {6,6,1}, {7,5,2}, {9,4,1}, {10,3,2}, {12,2,2}, {14,1,3}};
+  const GSize size=layer_get_bounds(layer).size;
+  graphics_context_set_fill_color(ctx,GColorBlack);
+  for(unsigned i=0;i<sizeof(runs)/sizeof(runs[0]);++i){
+    const int y=runs[i][0],w=runs[i][1],h=runs[i][2];
+    graphics_fill_rect(ctx,GRect(0,y,w,h),0,GCornerNone);
+    graphics_fill_rect(ctx,GRect(size.w-w,y,w,h),0,GCornerNone);
+    graphics_fill_rect(ctx,GRect(0,size.h-y-h,w,h),0,GCornerNone);
+    graphics_fill_rect(ctx,GRect(size.w-w,size.h-y-h,w,h),0,GCornerNone);
+  }
+}
+
+static void prv_sync_bezel(void) {
+  if(!s_window_layer)return;
+  if(s_native->display.value[DISPLAY_BLACK_CORNERS]){
+    if(s_bezel_layer)return;
+    s_bezel_layer=layer_create(layer_get_bounds(s_window_layer));
+    if(!s_bezel_layer)return;
+    layer_set_update_proc(s_bezel_layer,prv_draw_bezel);
+    layer_add_child(s_window_layer,s_bezel_layer);
+  } else if(s_bezel_layer){
+    layer_destroy(s_bezel_layer);s_bezel_layer=NULL;
+  }
+}
+#endif
+
 static void prv_window_load(Window *window) {
   prv_sync_gesture();
   window_set_background_color(window,s_background_color);
@@ -2805,6 +2849,9 @@ static void prv_window_load(Window *window) {
   s_context_layer=layer_create(GRect(0,86,FACE_WIDTH,0));
   layer_set_clips(s_context_layer,true);layer_set_update_proc(s_context_layer,prv_draw_context);
   layer_add_child(s_window_layer,s_context_layer);
+#ifdef PBL_PLATFORM_EMERY
+  prv_sync_bezel();
+#endif
   prv_update_clock();
   const UnobstructedAreaHandlers handlers={.will_change=prv_unobstructed_area_will_change,
     .change=prv_unobstructed_area_change,.did_change=prv_unobstructed_area_did_change};
@@ -2812,6 +2859,10 @@ static void prv_window_load(Window *window) {
 }
 static void prv_window_unload(Window *window) {
   (void)window;unobstructed_area_service_unsubscribe();prv_cancel_motion();prv_private_clear();
+#ifdef PBL_PLATFORM_EMERY
+  if(s_bezel_layer)layer_destroy(s_bezel_layer);
+  s_bezel_layer=NULL;
+#endif
   layer_destroy(s_context_layer);layer_destroy(s_background_layer);
   s_context_layer=NULL;s_background_layer=NULL;s_window_layer=NULL;
   free(s_classic_leco);s_classic_leco=NULL;s_classic_leco_attempted=false;

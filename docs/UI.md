@@ -150,6 +150,13 @@ latter. Transport ACKs and previous revisions do not. A phone-only save remains
 pending across reopening; Retry and reconnect use the same transport queue.
 Polling preserves unsaved drafts and never starts activity/source work.
 
+### Black corners (Time 2)
+
+Layout → Display → Black corners is off by default. It masks only the four
+physical display corners in black, without adding a border or moving content.
+The same mask works with both palettes and split backgrounds, independently
+of Decorations. The option is hidden on Round 2, whose display is already round.
+
 ### Decorations
 
 Layout → Decorations controls the reading rail and dividers, the line

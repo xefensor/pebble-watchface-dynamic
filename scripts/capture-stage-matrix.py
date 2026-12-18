@@ -11,6 +11,7 @@ ag.add_argument("--spacing",action="store_true",help="Prove the reading rail and
 ag.add_argument("--reading-pages",choices=("baseline","candidate"),
                 help="Capture actual shake navigation before/after the in-rail page markers")
 ag.add_argument("--rain-labels",action="store_true",help="Capture matching current vs. future hourly readings")
+ag.add_argument("--black-corners", action="store_true", help="Validate opt-in Time 2 corner pixels and Round 2 invariance")
 ag.add_argument("--release-gallery",action="store_true",help="Capture the five curated, unframed Store screenshots")
 ag.add_argument("--release-activities",action="store_true",help="Cover generic non-Timer activity pairs and intentionally unfit secondary values")
 args=ag.parse_args()
@@ -87,7 +88,7 @@ def quiet(seconds):
  until=time.monotonic()+seconds
  while time.monotonic()<until:pump()
 def pref(v):return bytes(v)
-def collect(i=0):return [pref(r) for k,r in replies[i:] if k=='DISPLAY_PREFERENCES_RESULT' and len(r) in (60,76,92,112,116,120,128)]
+def collect(i=0):return [pref(r) for k,r in replies[i:] if k=='DISPLAY_PREFERENCES_RESULT' and len(r) in (60,76,92,112,116,120,128,132)]
 def control(m):send_data_to_qemu(p.transport,m)
 def set_time(hour=13,minute=5):
  utc=int(datetime.datetime(2026,11,1,hour,minute,tzinfo=datetime.timezone.utc).timestamp())
@@ -142,6 +143,32 @@ try:
  normal={**initial,'SHOW_HOURLY_RAIN':True}
  save(normal);save(normal)
  assert wait(lambda:bool(rain_packets() and len(rain_packets()[-1])==14),5)
+ black_corners=None
+ if args.black_corners:
+  assert initial['BLACK_CORNERS'] is False
+  sample={**normal,'BACKGROUND_COLOR':0xffffff,'TEXT_COLOR':0,'LOWER_BACKGROUND_COLOR':0xffffaa,
+          'LOWER_TEXT_COLOR':0,'SCREEN_SPLIT':True,'SHOW_HOURLY_RAIN':False}
+  set_time();save(sample);off=shot('corners-off')
+  save({**sample,'BLACK_CORNERS':True});on=shot('corners-on')
+  runs=((0,17,1),(1,14,1),(2,12,1),(3,10,1),(4,9,1),(5,7,1),(6,6,1),(7,5,2),
+        (9,4,1),(10,3,2),(12,2,2),(14,1,3))
+  mask={(a,b) for y,wide,tall in runs for sx in range(wide) for sy in range(y,y+tall)
+        for a in (sx,w-1-sx) for b in (sy,h-1-sy)}
+  changed={(x,y) for y in range(h) for x in range(w) if off.getpixel((x,y))!=on.getpixel((x,y))}
+  if args.platform=='emery':
+   assert 350<len(changed)<=len(mask) and changed<=mask, len(changed)
+   assert all(on.getpixel(xy)==(0,0,0) for xy in mask)
+  else:
+   assert not changed, 'Round 2 pixels must not change'
+  before=len(replies)
+  p.send_packet(AppRunState(data=AppRunStateStop(uuid=target)));quiet(.22)
+  p.send_packet(AppRunState(data=AppRunStateStart(uuid=target)))
+  assert wait(lambda:any(len(f)==132 and f[3] and f[128]==1 for f in collect(before))),'Corner setting not persisted'
+  set_time();quiet(.4)
+  assert equal(on,shot('corners-reopened'))
+  save(sample);assert equal(off,shot('corners-restored'))
+  save(normal);quiet(.35)
+  black_corners={'defaultOff':True,'persisted':True,'changedPixels':len(changed),'restoredExactly':True}
  base=shot('idle-dynamic-default')
  activity('music-24-light',10000)
  musicbase=shot('music-dynamic-default')
@@ -389,7 +416,7 @@ try:
    if peek:control(QemuTimelinePeek(enabled=False));quiet(.5)
   (gallery/'sha256.txt').write_text(''.join(hashlib.sha256((gallery/name).read_bytes()).hexdigest()+'  '+name+'\n' for name in gallery_files))
  report={'platform':args.platform,'sha256':hashlib.sha256(args.pbw.read_bytes()).hexdigest(),
-   'matrix':args.matrix,'roles':[1,3,0,0,0],'defaultRestoredExactly':True,'nativePersistedOnRestart':True,
+   'matrix':args.matrix,'blackCorners':black_corners,'roles':[1,3,0,0,0],'defaultRestoredExactly':True,'nativePersistedOnRestart':True,
    'sameContentIdleAndMusic':True,'rainAndPeekPreserved':True,'zeroFontTransfers':True,
    'animatedEndpointsRestored':True,'entryIntermediateObserved':not equal(first,motion_idle) and not equal(first,motion_active),
    'pairCases':pair_results,'genericActivityCases':generic_results,'spacingCases':spacing_results,'readingPageAccentPixels':page_results,'rainLabelCases':rain_label_cases}

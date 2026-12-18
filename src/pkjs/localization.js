@@ -3106,7 +3106,28 @@ var RAIN_CONFIG = {
   ro:['Ploaie în următoarele 3 ore','Arată șansele orare de ploaie sub complicații.'],
   tr:['Önümüzdeki 3 saatte yağmur','Saatlik yağmur olasılığını komplikasyonların altında gösterir.']
 };
+var BEZEL_CONFIG = {
+  en:['Black corners','Round the display into the black bezel on Pebble Time 2.'],
+  cs:['Černé rohy','Zaoblí displej Pebble Time 2, aby plynule navazoval na černý rámeček.'],
+  sk:['Čierne rohy','Zaoblí displej Pebble Time 2, aby plynulo nadväzoval na čierny rámik.'],
+  de:['Schwarze Ecken','Rundet das Display der Pebble Time 2 zum schwarzen Rahmen hin ab.'],
+  fr:['Coins noirs','Arrondit l’écran de la Pebble Time 2 pour le fondre dans le cadre noir.'],
+  es:['Esquinas negras','Redondea la pantalla del Pebble Time 2 para integrarla con el marco negro.'],
+  it:['Angoli neri','Arrotonda lo schermo del Pebble Time 2 per raccordarlo alla cornice nera.'],
+  pt:['Cantos pretos','Arredonda o ecrã do Pebble Time 2 para o integrar na moldura preta.'],
+  nl:['Zwarte hoeken','Rondt het scherm van de Pebble Time 2 af langs de zwarte rand.'],
+  pl:['Czarne narożniki','Zaokrągla ekran Pebble Time 2, aby zlewał się z czarną ramką.'],
+  da:['Sorte hjørner','Afrunder Pebble Time 2-skærmen, så den går i ét med den sorte ramme.'],
+  sv:['Svarta hörn','Rundar av skärmen på Pebble Time 2 så att den smälter in i den svarta ramen.'],
+  no:['Svarte hjørner','Avrunder skjermen på Pebble Time 2 slik at den går i ett med den svarte rammen.'],
+  fi:['Mustat kulmat','Pyöristää Pebble Time 2:n näytön kulmat mustaan kehykseen sopiviksi.'],
+  hu:['Fekete sarkok','Lekerekíti a Pebble Time 2 kijelzőjét, hogy illeszkedjen a fekete kerethez.'],
+  ro:['Colțuri negre','Rotunjește ecranul Pebble Time 2 pentru a-l îmbina cu rama neagră.'],
+  tr:['Siyah köşeler','Pebble Time 2 ekranını siyah çerçeveyle bütünleşecek şekilde yuvarlar.']
+};
 function t(key, language, params) {
+  var bezelKey=BEZEL_CONFIG.en.indexOf(key);
+  if(bezelKey>=0)return (BEZEL_CONFIG[resolveLanguage(language)]||BEZEL_CONFIG.en)[bezelKey];
   var rainKey=RAIN_CONFIG.en.indexOf(key);
   if(rainKey>=0)return (RAIN_CONFIG[resolveLanguage(language)]||RAIN_CONFIG.en)[rainKey];
   var resolved = Object.prototype.hasOwnProperty.call(MESSAGES.en, key) ? key :

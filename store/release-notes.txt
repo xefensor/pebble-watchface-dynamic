@@ -1,4 +1,1 @@
-- Three coordinated font presets: Dynamic, Pebble Modern (Teko), and Pebble Classic (LECO). Custom fonts and per-role choices are still available.
-- Slate, Ember, and Juniper each have light and dark variants. Apply any variant to either palette and customize the decorative lines separately.
-- Refined layouts for two activities and tighter complication and activity text. Custom-font track changes retain intermediate frames when a draw runs late.
-- Existing saved settings are kept. Manual Day and Night and Follow Quiet Time still work; automatic Pebble system theme is not included.
+Pebble Time 2: Optional black corners make Dynamic blend into the bezel. Find the off-by-default switch under Layout → Display → Black corners. Round 2 is unchanged.

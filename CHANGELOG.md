@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Added optional black corners on Pebble Time 2 to blend Dynamic into the bezel. Open Layout → Display → Black corners to turn them on. Off by default; Round 2 is unchanged.
+- Existing palettes, font choices, and saved settings are preserved.
+
 ## 1.0.5
 
 - Three coordinated font presets: Dynamic, Pebble Modern (Teko), and Pebble Classic (LECO). Custom fonts and per-role choices are still available.

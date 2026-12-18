@@ -19,24 +19,26 @@ int persist_write_int(uint32_t key,int32_t value); int persist_write_bool(uint32
 #include <string.h>
 #include <stdlib.h>
 #include "pebble.h"
-static uint8_t data[100][128];static int sizes[100],writes;static bool fail_write,corrupt_read;
+#define DISPLAY_TEST_BYTES 132
+static uint8_t data[100][DISPLAY_TEST_BYTES];static int sizes[100],writes;static bool fail_write,corrupt_read;
 bool persist_exists(uint32_t key){return sizes[key]>0;}
 int persist_get_size(uint32_t key){return sizes[key];}
-int persist_read_data(uint32_t key,void *out,size_t size){int n=sizes[key];if(n>(int)size)n=(int)size;memcpy(out,data[key],n);if(corrupt_read&&(key==89||key==90)&&n)((uint8_t*)out)[10]^=1;return n;}
+int persist_read_data(uint32_t key,void *out,size_t size){int n=sizes[key];if(n>(int)size)n=(int)size;memcpy(out,data[key],n);if(corrupt_read&&(key==92||key==93)&&n)((uint8_t*)out)[10]^=1;return n;}
 int32_t persist_read_int(uint32_t key){int32_t value=0;if(sizes[key]==4)memcpy(&value,data[key],4);return value;}
 bool persist_read_bool(uint32_t key){return sizes[key]>0&&data[key][0]!=0;}
-int persist_write_data(uint32_t key,const void *value,size_t size){if(fail_write&&(key==89||key==90))return -1;assert(size<=128);memcpy(data[key],value,size);sizes[key]=(int)size;++writes;return (int)size;}
+int persist_write_data(uint32_t key,const void *value,size_t size){if(fail_write&&(key==92||key==93))return -1;assert(size<=DISPLAY_TEST_BYTES);memcpy(data[key],value,size);sizes[key]=(int)size;++writes;return (int)size;}
 int persist_write_int(uint32_t key,int32_t value){return persist_write_data(key,&value,4);}
 int persist_write_bool(uint32_t key,bool value){uint8_t b=value;return persist_write_data(key,&b,1);}
 #include "display_preferences.c"
 int main(void){
  DisplayPreferences value,loaded,decoded;uint8_t bytes[DISPLAY_BYTES],status,flags;
- display_load(&value);assert(value.value[DISPLAY_MODE]==DISPLAY_EXPLICIT&&value.value[DISPLAY_TEXT_SIZE]==0&&value.value[DISPLAY_DECORATIONS]==1&&value.value[DISPLAY_DECORATION_DAY]==DISPLAY_DECORATION_AUTO&&value.value[DISPLAY_DECORATION_NIGHT]==DISPLAY_DECORATION_AUTO&&value.revision==0);
+ display_load(&value);assert(value.value[DISPLAY_MODE]==DISPLAY_EXPLICIT&&value.value[DISPLAY_TEXT_SIZE]==0&&value.value[DISPLAY_DECORATIONS]==1&&value.value[DISPLAY_DECORATION_DAY]==DISPLAY_DECORATION_AUTO&&value.value[DISPLAY_DECORATION_NIGHT]==DISPLAY_DECORATION_AUTO&&!value.value[DISPLAY_BLACK_CORNERS]&&value.revision==0);
  persist_write_int(2,0x123456);persist_write_int(3,0x654321);persist_write_int(75,0xabcdef);persist_write_bool(74,true);persist_write_bool(7,true);persist_write_bool(71,false);
  display_load(&value);assert(value.value[0]==0x123456&&value.value[1]==0x654321&&value.value[3]==0xabcdef&&value.value[DISPLAY_MODE]==DISPLAY_QUIET&&value.value[DISPLAY_CLOCK]==12&&!value.value[DISPLAY_ANIMATIONS]);
  value.value[DISPLAY_ROWS]=2;value.value[DISPLAY_FONTS+FONT_CLOCK]=0xf1234567;
  value.value[DISPLAY_DATE]=DISPLAY_DATE_MONTH_DAY;value.value[DISPLAY_DECORATIONS]=0;
  value.value[DISPLAY_DECORATION_DAY]=0;value.value[DISPLAY_DECORATION_NIGHT]=0xaa55ff;
+ value.value[DISPLAY_BLACK_CORNERS]=1;
  value.revision=0xffffffff;value.value[DISPLAY_TEXT_SIZE]=3;value.value[DISPLAY_MODE]=DISPLAY_FOLLOW;value.value[DISPLAY_MANUAL]=1;
  display_encode(&value,DISPLAY_APPLIED,DISPLAY_HELLO,bytes);assert(display_decode(bytes,sizeof(bytes),&decoded,&status,&flags));assert(!memcmp(&value,&decoded,sizeof(value))&&!status&&flags==DISPLAY_HELLO);
  uint8_t legacy[DISPLAY_LEGACY_BYTES];display_encode_legacy(&value,0,0,legacy);assert(display_decode(legacy,sizeof(legacy),&decoded,NULL,NULL));assert(decoded.value[DISPLAY_LOWER_DAY_BG]==value.value[DISPLAY_DAY_TEXT]);
@@ -50,6 +52,12 @@ int main(void){
  assert(display_decode(v4,sizeof(v4),&decoded,NULL,NULL)&&decoded.value[DISPLAY_DATE]==1&&decoded.value[DISPLAY_DECORATIONS]==1);
  uint8_t v5[DISPLAY_V5_BYTES];display_encode_v5(&value,0,0,v5);
  assert(display_decode(v5,sizeof(v5),&decoded,NULL,NULL)&&decoded.value[DISPLAY_DECORATION_DAY]==DISPLAY_DECORATION_AUTO&&decoded.value[DISPLAY_DECORATIONS]==0);
+ uint8_t v6[DISPLAY_V6_BYTES];display_encode_v6(&value,0,0,v6);
+ assert(display_decode(v6,sizeof(v6),&decoded,NULL,NULL)&&decoded.value[DISPLAY_DECORATION_NIGHT]==0xaa55ff&&!decoded.value[DISPLAY_BLACK_CORNERS]);
+ display_encode(&value,0,0,bytes);bytes[128]=2;assert(!display_decode(bytes,sizeof(bytes),&decoded,NULL,NULL));
+ const int prior_active7=persist_read_int(DISPLAY_V7_ACTIVE_KEY);
+ sizes[DISPLAY_V7_ACTIVE_KEY]=0;display_load(&loaded);
+ assert(loaded.value[DISPLAY_DECORATION_NIGHT]==0xaa55ff&&!loaded.value[DISPLAY_BLACK_CORNERS]);
  const int prior_active6=persist_read_int(DISPLAY_V6_ACTIVE_KEY);
  sizes[DISPLAY_V6_ACTIVE_KEY]=0;display_load(&loaded);
  assert(loaded.value[DISPLAY_DECORATIONS]==0&&loaded.value[DISPLAY_DECORATION_DAY]==DISPLAY_DECORATION_AUTO);
@@ -61,17 +69,18 @@ int main(void){
  persist_write_int(DISPLAY_V4_ACTIVE_KEY,prior_active4);
  persist_write_int(DISPLAY_V5_ACTIVE_KEY,prior_active5);
  persist_write_int(DISPLAY_V6_ACTIVE_KEY,prior_active6);
+ persist_write_int(DISPLAY_V7_ACTIVE_KEY,prior_active7);
  DisplayPreferences downgraded=value;downgraded.revision=1;downgraded.value[DISPLAY_TEXT_SIZE]=1;
  display_encode_v4(&downgraded,0,0,v4);
  assert(persist_write_data(prior_active4,v4,sizeof(v4))==DISPLAY_V4_BYTES);
- display_load(&loaded);assert(loaded.value[DISPLAY_TEXT_SIZE]==1&&loaded.value[DISPLAY_DECORATIONS]==0&&loaded.value[DISPLAY_DECORATION_DAY]==0&&loaded.value[DISPLAY_DECORATION_NIGHT]==0xaa55ff);
+ display_load(&loaded);assert(loaded.value[DISPLAY_TEXT_SIZE]==1&&loaded.value[DISPLAY_DECORATIONS]==0&&loaded.value[DISPLAY_DECORATION_DAY]==0&&loaded.value[DISPLAY_DECORATION_NIGHT]==0xaa55ff&&loaded.value[DISPLAY_BLACK_CORNERS]==1);
  display_encode_v4(&value,0,0,v4);persist_write_data(prior_active4,v4,sizeof(v4));
  assert(loaded.value[DISPLAY_FONTS+FONT_CLOCK]==0xf1234567);
  const uint32_t previous_rgb=persist_read_int(2);value.value[0]=0x111122;value.revision=2;fail_write=true;assert(!display_save(&value));assert((uint32_t)persist_read_int(2)==previous_rgb);fail_write=false;
  display_load(&loaded);assert(loaded.value[0]==previous_rgb);corrupt_read=true;assert(!display_save(&value));corrupt_read=false;display_load(&loaded);assert(loaded.value[0]==previous_rgb);
  value.value[0]=0x1000000;assert(!display_save(&value));value.value[0]=0x123456;
  for(unsigned mode=0;mode<=2;++mode)for(unsigned size=0;size<=3;++size){value.value[DISPLAY_MODE]=mode;value.value[DISPLAY_TEXT_SIZE]=size;assert(display_save(&value));display_load(&loaded);assert(!memcmp(&loaded,&value,sizeof(value)));}
- sizes[78]=sizes[79]=sizes[80]=sizes[81]=sizes[83]=sizes[84]=sizes[86]=sizes[87]=sizes[89]=sizes[90]=5;display_load(&loaded);assert(loaded.value[0]==0x123456&&loaded.value[3]==0xabcdef&&loaded.value[DISPLAY_MODE]==DISPLAY_EXPLICIT);
+ sizes[78]=sizes[79]=sizes[80]=sizes[81]=sizes[83]=sizes[84]=sizes[86]=sizes[87]=sizes[89]=sizes[90]=sizes[92]=sizes[93]=5;display_load(&loaded);assert(loaded.value[0]==0x123456&&loaded.value[3]==0xabcdef&&loaded.value[DISPLAY_MODE]==DISPLAY_EXPLICIT);
  puts("native display: exact RGB migration, codec, all profiles/modes, readback failure, legacy mirrors and relaunch PASS");return 0;
 }
 '''

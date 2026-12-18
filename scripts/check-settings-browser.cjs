@@ -201,6 +201,40 @@ async function run(name,options,check){
  }finally{await send('Target.closeTarget',{targetId});}
 }
 (async()=>{
+ await run('black-corners-emery',{platform:'emery',language:'cs',settings:{BACKGROUND_COLOR:0xffffff,SCREEN_SPLIT:true,LOWER_BACKGROUND_COLOR:0xffffaa}},async({evaluate})=>{
+  return evaluate('('+async function(){
+   const {$,check,open,visible,setting,toggle,save}=testHelpers();
+   await open('layout');
+   const row=setting('BLACK_CORNERS'),canvas=$('#dynamic-preview-canvas'),ctx=canvas.getContext('2d');
+   const pixels=()=>new Uint32Array(ctx.getImageData(0,0,canvas.width,canvas.height).data.buffer);
+   check(visible(row)&&row.textContent.includes('Černé rohy'),'Time 2 shows the translated toggle');
+   check(!row.querySelector('input').checked,'Existing/default layout keeps square corners');
+   const off=pixels();
+   await toggle('BLACK_CORNERS');
+   const on=pixels();
+   const w=canvas.width,h=canvas.height;
+   let changed=0;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dx=43-2*Math.min(x,w-1-x),dy=43-2*Math.min(y,h-1-y);
+    const mask=dx>0&&dy>0&&dx*dx+dy*dy>44*44;
+    const i=y*w+x;
+    check(on[i]===(mask?0xff000000:off[i]),'Only quarter-circle corner pixels change');
+    if(on[i]!==off[i])changed++;
+   }
+   check(changed>350,'All four split palette corners show the mask');
+   await save();check(__saved.settings.BLACK_CORNERS===true,'Toggle is in the saved draft');
+   await toggle('BLACK_CORNERS');check(pixels().every((v,i)=>v===off[i]),'Off restores all preview pixels');
+   await save();check(__saved.settings.BLACK_CORNERS===false,'Off also saves');
+   return {changed,split:true,saveBothWays:true};
+  }.toString()+')()');
+ });
+ await run('black-corners-gabbro',{platform:'gabbro',settings:{BLACK_CORNERS:true}},async({evaluate})=>{
+  return evaluate('('+async function(){
+   const {open,visible,setting,check}=testHelpers();await open('layout');
+   check(!visible(setting('BLACK_CORNERS')),'Round 2 hides the Time 2 toggle');
+   return {hiddenOnRound2:true};
+  }.toString()+')()');
+ });
  await run('refined-palette-balance',{platform:'emery',width:320,settings:{APPEARANCE_MODE:2,MANUAL_APPEARANCE:0,SCREEN_SPLIT:true}},async({evaluate})=>{
   const result=await evaluate('('+async function(){
    const {$,check,click,open,save}=testHelpers();

@@ -342,6 +342,7 @@ module.exports = function() {
     } catch (ignored) {}
     var previewAssets = assets;
     var roundPreview = watchPlatform === 'gabbro';
+    if(roundPreview)node(field('BLACK_CORNERS')).hidden=true;
     if (roundPreview && previewAssets.round) assets = Object.assign({},previewAssets,previewAssets.round);
     var previewWidth=roundPreview?260:200,previewHeight=roundPreview?260:228;
     var intro=node(item('dynamic-intro'));if(intro)intro.className+=' dynamic-intro';
@@ -1082,7 +1083,7 @@ module.exports = function() {
       submitHost.appendChild(reloadSaved);
     }
     function signature() {
-      return JSON.stringify(['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','DATE_FORMAT','ANIMATIONS','SHOW_DECORATIONS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','SHOW_STATUS','SHOW_HOURLY_RAIN','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].concat(fontKeys).map(function(key) { return field(key).get(); }).concat([notification.get() && appMode.value === 'selected' ? appEntry.value.trim() : '',activityValue()]));
+      return JSON.stringify(['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','DATE_FORMAT','ANIMATIONS','BLACK_CORNERS','SHOW_DECORATIONS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','SHOW_STATUS','SHOW_HOURLY_RAIN','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].concat(fontKeys).map(function(key) { return field(key).get(); }).concat([notification.get() && appMode.value === 'selected' ? appEntry.value.trim() : '',activityValue()]));
     }
     updateDirty = function() {
       refreshFontPresets();
@@ -1273,6 +1274,18 @@ module.exports = function() {
       }
       ctx.restore();
     }
+    function drawBezel(ctx) {
+      if(roundPreview||!field('BLACK_CORNERS').get())return;
+      // The exact same pixel-centre spans as Dynamic's Emery overlay.
+      var runs=[[0,17,1], [1,14,1], [2,12,1], [3,10,1], [4,9,1], [5,7,1], [6,6,1], [7,5,2], [9,4,1], [10,3,2], [12,2,2], [14,1,3]];
+      ctx.save();ctx.fillStyle='#000';
+      runs.forEach(function(run){
+        var y=run[0],w=run[1],h=run[2];
+        ctx.fillRect(0,y,w,h);ctx.fillRect(previewWidth-w,y,w,h);
+        ctx.fillRect(0,previewHeight-y-h,w,h);ctx.fillRect(previewWidth-w,previewHeight-y-h,w,h);
+      });
+      ctx.restore();
+    }
     function drawLayoutPreview(){
       var ctx=canvas.getContext('2d'),nightMode=previewNight();
       var bg=color(nightMode?'NIGHT_BACKGROUND_COLOR':'BACKGROUND_COLOR'),ink=color(nightMode?'NIGHT_TEXT_COLOR':'TEXT_COLOR');
@@ -1399,7 +1412,7 @@ module.exports = function() {
       }
       drawRainSample(ctx,lowInk,accent,decorationInk);
       drawDisconnectedBadge(ctx,bg,lowBg,divider);
-      ctx.restore();previewCaption.textContent=previewDescription('layoutApproximation');updatePreviewHints();
+      ctx.restore();drawBezel(ctx);previewCaption.textContent=previewDescription('layoutApproximation');updatePreviewHints();
       if(peek){
         var key='timeline-'+time+'-'+(nightMode?'dark':'light');
         var frame=assets.frames[key];
@@ -1501,6 +1514,7 @@ module.exports = function() {
         draw(image);
         drawRainSample(ctx,foreground,highlight,null);
         drawDisconnectedBadge(ctx,background);
+        drawBezel(ctx);
       });
     }
     ['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR'].forEach(function(key){field(key).on('input change',updateColors);});
@@ -1511,6 +1525,7 @@ module.exports = function() {
     field('SHOW_STATUS').on('change',renderPreview);
     field('SHOW_HOURLY_RAIN').on('change',renderPreview);
     field('SHOW_DECORATIONS').on('change',renderPreview);
+    field('BLACK_CORNERS').on('change',renderPreview);
     if (!window.DynamicFonts) fontKeys.forEach(function(key,role){
       field(key).on('change',function(){previewFontRole(role);updateDirty();});
     });
@@ -1553,7 +1568,7 @@ module.exports = function() {
     initialSnapshot = signature();
     confirmedForm = JSON.parse(JSON.stringify(clay.serialize()));
     if (bridge) bridge.remember(clay.serialize());
-    ['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','DATE_FORMAT','ANIMATIONS','SHOW_DECORATIONS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','SHOW_STATUS','SHOW_HOURLY_RAIN','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].forEach(function(key) { field(key).on('input change',updateDirty); });
+    ['SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR','BACKGROUND_COLOR','TEXT_COLOR','ACCENT_COLOR','CLOCK_FORMAT','DATE_FORMAT','ANIMATIONS','BLACK_CORNERS','SHOW_DECORATIONS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','SHOW_STATUS','SHOW_HOURLY_RAIN','SHOW_ACTIVITIES','SHOW_MUSIC','SHOW_NOTIFICATIONS','NOTIFICATION_PREVIEW','NOTIFICATION_APP_ONLY','NOTIFICATION_VIBRATION','NOTIFICATION_APPS','NIGHT_PALETTE','NIGHT_BACKGROUND_COLOR','NIGHT_TEXT_COLOR','NIGHT_ACCENT_COLOR','TEXT_SIZE','APPEARANCE_MODE','MANUAL_APPEARANCE'].forEach(function(key) { field(key).on('input change',updateDirty); });
     updateDirty();
     var displayHost=node(item('dynamic-display-status')),displayLabel,displayRetry,displayBusy=false;
     if(displayHost){

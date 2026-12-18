@@ -18,7 +18,7 @@ def main():
     store=root/'store'
     archive_sha=digest(args.pbw.read_bytes())
     version=json.loads((root/'package.json').read_text())['version']
-    assert version=='1.0.5'
+    version_slug=version.replace('.','')
     listing=json.loads((store/'listing.json').read_text())
     artwork=json.loads((store/'artwork-provenance.json').read_text())
     art_files={};banners={};captures={};renderers={}
@@ -36,7 +36,7 @@ def main():
             assert len(source_paths)==5
             screenshots[platform]=[]
             for src in source_paths:
-                name=f'{platform}-105-{src.name}'
+                name=f'{platform}-{version_slug}-{src.name}'
                 raw=src.read_bytes()
                 (store/name).write_bytes(raw)
                 screenshots[platform].append(name)
@@ -48,7 +48,7 @@ def main():
             svg,n=re.subn(r'href="data:image/png;base64,[A-Za-z0-9+/=]+"',
                 'href="data:image/png;base64,'+base64.b64encode((store/hero).read_bytes()).decode()+'"',prev)
             assert n==1
-            base=platform+'-105-family-banner'
+            base=f'{platform}-{version_slug}-family-banner'
             vector=store/(base+'.svg');image=store/(base+'.png')
             vector.write_text(svg)
             subprocess.run(['inkscape',str(vector),'-o',str(image),'--export-width=720','--export-height=320'],check=True)
@@ -61,13 +61,13 @@ def main():
     write_json(store/'artwork-provenance.json',artwork)
     listing.update(version=version,screenshots=screenshots,
           banners={p:record['file'] for p,record in banners.items()},
-          publication_rule_checked_on='2026-12-11',
+
           upload_map_file='upload-map.json',
           remaining_publication_gates=[
-              'Confirm authenticated Developer Dashboard has no 1.0.5 draft before creating the release.',
+              f'Confirm authenticated Developer Dashboard has no {version} draft before creating the release.',
               'Recommended final smoke test: in-place upgrade and custom-font motion on a physical watch.',
               'Submit only with explicit authorization; verify the live PBW hash and both supported platforms.'],
-          store_submission_scope='Local, audited handoff. No draft upload or publication; prepare version 1.0.5 for the existing Dynamic listing.')
+          store_submission_scope=f'Local, audited handoff. No draft upload or publication; prepare version {version} for the existing Dynamic listing.')
     listing.pop('review_acceptance',None)  # Previous version's acceptance is not approval of this version.
     write_json(store/'listing.json',listing)
     write_json(store/'capture-provenance.json',{'version':version,'nativePixelsModified':False,
@@ -83,7 +83,7 @@ def main():
         'storeUrl':'https://apps.repebble.com/dynamic_5db601a9303a4eb7baa90331',
         'releaseNotes':listing['release_notes_file'],'description':listing['description_file'],
         'screenshotsInUploadOrder':screenshots,'platformBanners':listing['banners'],
-        'currentPublicVersion':'1.0.4','pbw':final.name,'pbwSha256':digest(final.read_bytes()),
+        'currentPublicVersion':'1.0.5','pbw':final.name,'pbwSha256':digest(final.read_bytes()),
         'uploadAction':'New Release in the existing listing; keep Publish Immediately unchecked if staging a draft.',
         'captureProvenance':'capture-provenance.json'}
     write_json(store/'upload-map.json',mapping)

@@ -1,33 +1,33 @@
 {
   "name": "Dynamic",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "uuid": "cc1281f1-3b4d-45b5-b235-6881b1fd8fbd",
   "storeUrl": "https://apps.repebble.com/dynamic_5db601a9303a4eb7baa90331",
   "releaseNotes": "release-notes.txt",
   "description": "description.txt",
   "screenshotsInUploadOrder": {
     "emery": [
-      "emery-105-01-juniper-four.png",
-      "emery-105-02-classic-slate-timer.png",
-      "emery-105-03-modern-ember-music.png",
-      "emery-105-04-slate-rows.png",
-      "emery-105-05-dynamic-peek.png"
+      "emery-106-01-juniper-four.png",
+      "emery-106-02-classic-slate-timer.png",
+      "emery-106-03-modern-ember-music.png",
+      "emery-106-04-slate-rows.png",
+      "emery-106-05-dynamic-peek.png"
     ],
     "gabbro": [
-      "gabbro-105-01-juniper-four.png",
-      "gabbro-105-02-classic-slate-timer.png",
-      "gabbro-105-03-modern-ember-music.png",
-      "gabbro-105-04-slate-rows.png",
-      "gabbro-105-05-dynamic-peek.png"
+      "gabbro-106-01-juniper-four.png",
+      "gabbro-106-02-classic-slate-timer.png",
+      "gabbro-106-03-modern-ember-music.png",
+      "gabbro-106-04-slate-rows.png",
+      "gabbro-106-05-dynamic-peek.png"
     ]
   },
   "platformBanners": {
-    "emery": "emery-105-family-banner.png",
-    "gabbro": "gabbro-105-family-banner.png"
+    "emery": "emery-106-family-banner.png",
+    "gabbro": "gabbro-106-family-banner.png"
   },
-  "currentPublicVersion": "1.0.4",
-  "pbw": "Dynamic-1.0.5.pbw",
-  "pbwSha256": "cc2b064307818ec89a75e487ae568bf0e105b3bd610daf71ef565e4447584fe7",
+  "currentPublicVersion": "1.0.5",
+  "pbw": "Dynamic-1.0.6.pbw",
+  "pbwSha256": "f037ee9fab4feaf100428d266cf161253a9e5ea0ad39b8551d3f8e52797f34bf",
   "uploadAction": "New Release in the existing listing; keep Publish Immediately unchecked if staging a draft.",
   "captureProvenance": "capture-provenance.json"
 }

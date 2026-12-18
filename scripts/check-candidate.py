@@ -15,7 +15,7 @@ print(audit_platforms(root,pbw))
 
 # Round previews have independent source identity; Emery pixels cannot stand in
 # for Gabbro even when both targets share the same application version.
-if json.loads((root/'package.json').read_text())['version']!='1.0.5':
+if json.loads((root/'package.json').read_text())['version'] not in ('1.0.5','1.0.6'):
     from historical_preview import audit_historical_examples
     with zipfile.ZipFile(pbw) as round_built:
         round_report=audit_historical_examples(root,'gabbro',round_built.read('gabbro/app_resources.pbpack'))

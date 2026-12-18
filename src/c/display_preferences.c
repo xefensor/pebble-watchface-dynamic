@@ -15,6 +15,9 @@
 #define DISPLAY_V6_FIRST_KEY 89
 #define DISPLAY_V6_SECOND_KEY 90
 #define DISPLAY_V6_ACTIVE_KEY 91
+#define DISPLAY_V7_FIRST_KEY 92
+#define DISPLAY_V7_SECOND_KEY 93
+#define DISPLAY_V7_ACTIVE_KEY 94
 static const uint8_t legacy_keys[10]={2,3,70,75,76,77,72,19,71,73};
 static uint32_t get32(const uint8_t *p){return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
 static void put32(uint8_t *p,uint32_t value){for(unsigned i=0;i<4;++i)p[i]=(uint8_t)(value>>(i*8));}
@@ -23,10 +26,10 @@ bool display_valid(const DisplayPreferences *v){
  for(unsigned i=17;i<DISPLAY_V2_FIELDS;++i)if(v->value[i]>0xffffff)return false;
  for(unsigned i=13;i<17;++i)if(v->value[i]>(i==DISPLAY_ROWS?2u:1u))return false;
  for(unsigned i=0;i<6;++i)if(v->value[i]>0xffffff)return false;
- return v->value[DISPLAY_DECORATION_DAY]<=DISPLAY_DECORATION_AUTO&&v->value[DISPLAY_DECORATION_NIGHT]<=DISPLAY_DECORATION_AUTO&&v->value[DISPLAY_DECORATIONS]<=1&&v->value[DISPLAY_DATE]<=DISPLAY_DATE_MONTH_DAY&&font_choices_valid(v->value+DISPLAY_FONTS)&&(v->value[6]==0||v->value[6]==12||v->value[6]==24)&&v->value[7]<=1&&v->value[8]<=1&&v->value[9]<=2&&v->value[10]<=3&&v->value[11]<=2&&v->value[12]<=1;
+ return v->value[DISPLAY_BLACK_CORNERS]<=1&&v->value[DISPLAY_DECORATION_DAY]<=DISPLAY_DECORATION_AUTO&&v->value[DISPLAY_DECORATION_NIGHT]<=DISPLAY_DECORATION_AUTO&&v->value[DISPLAY_DECORATIONS]<=1&&v->value[DISPLAY_DATE]<=DISPLAY_DATE_MONTH_DAY&&font_choices_valid(v->value+DISPLAY_FONTS)&&(v->value[6]==0||v->value[6]==12||v->value[6]==24)&&v->value[7]<=1&&v->value[8]<=1&&v->value[9]<=2&&v->value[10]<=3&&v->value[11]<=2&&v->value[12]<=1;
 }
 void display_encode(const DisplayPreferences *v,uint8_t status,uint8_t flags,uint8_t bytes[DISPLAY_BYTES]){
- bytes[0]=6;bytes[1]=DISPLAY_FIELDS;bytes[2]=status;bytes[3]=flags;put32(bytes+4,v->revision);
+ bytes[0]=7;bytes[1]=DISPLAY_FIELDS;bytes[2]=status;bytes[3]=flags;put32(bytes+4,v->revision);
  for(unsigned i=0;i<DISPLAY_FIELDS;++i)put32(bytes+8+i*4,v->value[i]);
 }
 bool display_decode(const uint8_t *bytes,size_t size,DisplayPreferences *v,uint8_t *status,uint8_t *flags){
@@ -35,7 +38,8 @@ bool display_decode(const uint8_t *bytes,size_t size,DisplayPreferences *v,uint8
  const bool v3=size==DISPLAY_V3_BYTES&&bytes&&bytes[0]==3&&bytes[1]==DISPLAY_V3_FIELDS;
  const bool v4=size==DISPLAY_V4_BYTES&&bytes&&bytes[0]==4&&bytes[1]==DISPLAY_V4_FIELDS;
  const bool v5=size==DISPLAY_V5_BYTES&&bytes&&bytes[0]==5&&bytes[1]==DISPLAY_V5_FIELDS;
- if(!bytes||(!legacy&&!v2&&!v3&&!v4&&!v5&&(size!=DISPLAY_BYTES||bytes[0]!=6||bytes[1]!=DISPLAY_FIELDS))||bytes[2]>1||bytes[3]>1)return false;
+ const bool v6=size==DISPLAY_V6_BYTES&&bytes&&bytes[0]==6&&bytes[1]==DISPLAY_V6_FIELDS;
+ if(!bytes||(!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&(size!=DISPLAY_BYTES||bytes[0]!=7||bytes[1]!=DISPLAY_FIELDS))||bytes[2]>1||bytes[3]>1)return false;
  DisplayPreferences result={0};result.revision=get32(bytes+4);result.value[DISPLAY_DECORATIONS]=1;
  result.value[DISPLAY_DECORATION_DAY]=result.value[DISPLAY_DECORATION_NIGHT]=DISPLAY_DECORATION_AUTO;
  for(unsigned i=0;i<bytes[1];++i)result.value[i]=get32(bytes+8+i*4);
@@ -46,7 +50,8 @@ bool display_decode(const uint8_t *bytes,size_t size,DisplayPreferences *v,uint8
 }
 typedef struct { uint8_t first,second,active,bytes,fields; } DisplaySlot;
 static const DisplaySlot slots[]={
- {DISPLAY_V6_FIRST_KEY,DISPLAY_V6_SECOND_KEY,DISPLAY_V6_ACTIVE_KEY,DISPLAY_BYTES,DISPLAY_FIELDS},
+ {DISPLAY_V7_FIRST_KEY,DISPLAY_V7_SECOND_KEY,DISPLAY_V7_ACTIVE_KEY,DISPLAY_BYTES,DISPLAY_FIELDS},
+ {DISPLAY_V6_FIRST_KEY,DISPLAY_V6_SECOND_KEY,DISPLAY_V6_ACTIVE_KEY,DISPLAY_V6_BYTES,DISPLAY_V6_FIELDS},
  {DISPLAY_V5_FIRST_KEY,DISPLAY_V5_SECOND_KEY,DISPLAY_V5_ACTIVE_KEY,DISPLAY_V5_BYTES,DISPLAY_V5_FIELDS},
  {DISPLAY_V4_FIRST_KEY,DISPLAY_V4_SECOND_KEY,DISPLAY_V4_ACTIVE_KEY,DISPLAY_V4_BYTES,DISPLAY_V4_FIELDS},
  {DISPLAY_V3_FIRST_KEY,DISPLAY_V3_SECOND_KEY,DISPLAY_V3_ACTIVE_KEY,DISPLAY_V3_BYTES,DISPLAY_V3_FIELDS}
@@ -99,9 +104,10 @@ bool display_save(const DisplayPreferences *v){
  // The active snapshot changes only after the new bytes are verified.
  if(!display_slot_write(&slots[0],bytes,check))return false;
  // Older formats keep verified mirrors but cannot invalidate the native save.
- display_encode_v5(v,0,0,bytes);(void)display_slot_write(&slots[1],bytes,check);
- display_encode_v4(v,0,0,bytes);(void)display_slot_write(&slots[2],bytes,check);
- display_encode_v3(v,0,0,bytes);(void)display_slot_write(&slots[3],bytes,check);
+ display_encode_v6(v,0,0,bytes);(void)display_slot_write(&slots[1],bytes,check);
+ display_encode_v5(v,0,0,bytes);(void)display_slot_write(&slots[2],bytes,check);
+ display_encode_v4(v,0,0,bytes);(void)display_slot_write(&slots[3],bytes,check);
+ display_encode_v3(v,0,0,bytes);(void)display_slot_write(&slots[4],bytes,check);
  uint8_t v2[DISPLAY_V2_BYTES];display_encode_v2(v,0,0,v2);
  if(persist_read_data(DISPLAY_V2_STORAGE_KEY,check,sizeof(v2))!=DISPLAY_V2_BYTES||memcmp(v2,check,sizeof(v2)))
    (void)persist_write_data(DISPLAY_V2_STORAGE_KEY,v2,sizeof(v2));
@@ -143,4 +149,9 @@ void display_encode_v4(const DisplayPreferences *v,uint8_t status,uint8_t flags,
 void display_encode_v5(const DisplayPreferences *v,uint8_t status,uint8_t flags,uint8_t bytes[DISPLAY_V5_BYTES]){
  bytes[0]=5;bytes[1]=DISPLAY_V5_FIELDS;bytes[2]=status;bytes[3]=flags;put32(bytes+4,v->revision);
  for(unsigned i=0;i<DISPLAY_V5_FIELDS;++i)put32(bytes+8+i*4,v->value[i]);
+}
+
+void display_encode_v6(const DisplayPreferences *v,uint8_t status,uint8_t flags,uint8_t bytes[DISPLAY_V6_BYTES]){
+ bytes[0]=6;bytes[1]=DISPLAY_V6_FIELDS;bytes[2]=status;bytes[3]=flags;put32(bytes+4,v->revision);
+ for(unsigned i=0;i<DISPLAY_V6_FIELDS;++i)put32(bytes+8+i*4,v->value[i]);
 }

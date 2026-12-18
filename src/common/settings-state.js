@@ -13,9 +13,10 @@ var defaults = {SCREEN_SPLIT:false,READING_LAYOUT:0,HIDE_READING_TITLES:false,SH
 names=names.concat(fonts.fields,['FONT_DATA','FONT_RESULT','DATE_FORMAT']);
 defaults.DATE_FORMAT=0;
 fonts.fields.forEach(function(field){defaults[field]=0;});
-names=names.concat(['SHOW_HOURLY_RAIN','HOURLY_RAIN_DATA','SHOW_DECORATIONS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR']);
+names=names.concat(['SHOW_HOURLY_RAIN','HOURLY_RAIN_DATA','SHOW_DECORATIONS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','BLACK_CORNERS']);
 defaults.SHOW_HOURLY_RAIN=false;
 defaults.SHOW_DECORATIONS=true;
+defaults.BLACK_CORNERS=false;
 defaults.USE_DECORATION_COLOR=defaults.NIGHT_USE_DECORATION_COLOR=false;
 defaults.DECORATION_COLOR=defaults.NIGHT_DECORATION_COLOR=0x55aaff;
 function object(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
@@ -38,7 +39,7 @@ function valid(name,input) {
 function normalize(source,strict) {
   if (!object(source)) return null;
   var result = {}, invalid = false;
-  var additions=['USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','SHOW_DECORATIONS','DATE_FORMAT','SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR'];
+  var additions=['BLACK_CORNERS','USE_DECORATION_COLOR','DECORATION_COLOR','NIGHT_USE_DECORATION_COLOR','NIGHT_DECORATION_COLOR','SHOW_DECORATIONS','DATE_FORMAT','SCREEN_SPLIT','READING_LAYOUT','HIDE_READING_TITLES','SHAKE_READINGS','LOWER_BACKGROUND_COLOR','LOWER_TEXT_COLOR','NIGHT_LOWER_BACKGROUND_COLOR','NIGHT_LOWER_TEXT_COLOR'];
   Object.keys(defaults).forEach(function(name) {
     var input = value(source,name);
     if(name==='SHOW_HOURLY_RAIN'&&input===undefined)input=false;

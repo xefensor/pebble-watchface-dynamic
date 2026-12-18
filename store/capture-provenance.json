@@ -1,64 +1,64 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "nativePixelsModified": false,
-  "capturePbwSha256": "75a81d24be9117a8fc13514d748b03472894a6d2193d6aeb0ecb6d5048673bc6",
+  "capturePbwSha256": "e2c134030eb05b548a392a7101f41f8c6c409eea10f2ddcd8ff07887c2b3ac81",
   "renderer": {
     "emery": {
-      "nativeRendererSha256": "eb1b9b979d073bd26c979ba2a0a8e371d816d770bc2f45c91712fb213ee8a785",
+      "nativeRendererSha256": "9860702407818483123b65401202354433f3baa21df754b300298ba4ef476d1e",
       "resourceRendererSha256": "1c37da07556ac36f67dd75984e4b5b2406e25efe5b28af2bea60bf0b4955ee83"
     },
     "gabbro": {
-      "nativeRendererSha256": "780957b93eabe56969e381a3818804a57b2c45ef34af7b6c4bf0b667bbac30c2",
+      "nativeRendererSha256": "211c263f3672b1172f4654655e89bad323b3172182c3ecbd5831c9058345d401",
       "resourceRendererSha256": "1c37da07556ac36f67dd75984e4b5b2406e25efe5b28af2bea60bf0b4955ee83"
     }
   },
   "screenshots": {
-    "emery-105-01-juniper-four.png": {
+    "emery-106-01-juniper-four.png": {
       "platform": "emery",
       "sha256": "80121c369519c3b075660946283eab3e6ff807e38c93763587060d8d8162f1e8",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "emery-105-02-classic-slate-timer.png": {
+    "emery-106-02-classic-slate-timer.png": {
       "platform": "emery",
       "sha256": "e1cd8a43b3d1e4abc752ba6d8d0a95ea77ec166294651b7a9bc3ad0ce3b71209",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "emery-105-03-modern-ember-music.png": {
+    "emery-106-03-modern-ember-music.png": {
       "platform": "emery",
       "sha256": "d7d7ef1a282470f96d944b940d4f6842ab2f2cefe8fe860741e2a8be8be78233",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "emery-105-04-slate-rows.png": {
+    "emery-106-04-slate-rows.png": {
       "platform": "emery",
       "sha256": "0bae9a7de247e26ee7aff33d8b76fc37ca5a33dce036adce05f42d455daa2235",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "emery-105-05-dynamic-peek.png": {
+    "emery-106-05-dynamic-peek.png": {
       "platform": "emery",
       "sha256": "6a2526864172d7ba49e80cdc5f37700d7ab1b510a7ded4ad097866ea6974d80f",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "gabbro-105-01-juniper-four.png": {
+    "gabbro-106-01-juniper-four.png": {
       "platform": "gabbro",
       "sha256": "642064ffa68be8671c28242bda3cec4d42e1d561dea5a81a8331c8563632c828",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "gabbro-105-02-classic-slate-timer.png": {
+    "gabbro-106-02-classic-slate-timer.png": {
       "platform": "gabbro",
       "sha256": "e6563d658f8b5e49cbf658d86e8bd651e9cda2feba7ed84cd9d90169efda9ba1",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "gabbro-105-03-modern-ember-music.png": {
+    "gabbro-106-03-modern-ember-music.png": {
       "platform": "gabbro",
       "sha256": "854d4051bd6cd3e829000e75db58a7cbb4fc8e043c79bb55ac8564c9da037dab",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "gabbro-105-04-slate-rows.png": {
+    "gabbro-106-04-slate-rows.png": {
       "platform": "gabbro",
       "sha256": "7de8c50598e2440aab11414e476805b4b1e6b5b2f557ffc2bec72f0cb0f89493",
       "source": "native emulator; synthetic settings and provider data"
     },
-    "gabbro-105-05-dynamic-peek.png": {
+    "gabbro-106-05-dynamic-peek.png": {
       "platform": "gabbro",
       "sha256": "1686ee24bb7edd54c81769b7f9021c0fdeab7549b94eaf61f724fd1737c5f9fb",
       "source": "native emulator; synthetic settings and provider data"

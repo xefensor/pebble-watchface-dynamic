@@ -23,24 +23,24 @@
     "Clear text margins"
   ],
   "files": {
-    "emery-105-family-banner.svg": "2a2e922245dafe67df1690302358bd9b3e2bdab1e3c85e81e398d4f2c8d76902",
-    "emery-105-family-banner.png": "1b558003c0c26fe418086c4545a3a8b50f12f55add8f356482f04edb51b9072f",
-    "gabbro-105-family-banner.svg": "61526650408ff9e8b0ca64b67bd64b240872cc33c65a6d44e7d1927462376f10",
-    "gabbro-105-family-banner.png": "7babffecbdc0e18fc3e69021e4087fd58012f12f85384adc3c4867c76dbc5e51"
+    "emery-106-family-banner.svg": "2a2e922245dafe67df1690302358bd9b3e2bdab1e3c85e81e398d4f2c8d76902",
+    "emery-106-family-banner.png": "1b558003c0c26fe418086c4545a3a8b50f12f55add8f356482f04edb51b9072f",
+    "gabbro-106-family-banner.svg": "61526650408ff9e8b0ca64b67bd64b240872cc33c65a6d44e7d1927462376f10",
+    "gabbro-106-family-banner.png": "7babffecbdc0e18fc3e69021e4087fd58012f12f85384adc3c4867c76dbc5e51"
   },
   "banners": {
     "emery": {
-      "file": "emery-105-family-banner.png",
+      "file": "emery-106-family-banner.png",
       "platform": "emery",
-      "screenshot": "emery-105-01-juniper-four.png",
+      "screenshot": "emery-106-01-juniper-four.png",
       "screenshotSha256": "80121c369519c3b075660946283eab3e6ff807e38c93763587060d8d8162f1e8",
       "composition": "Modular blue geometry echoes the flexible readings and activity space.",
       "illustration": "Original XOCE vector watch illustration; supplied native capture embedded unchanged at native pixel size."
     },
     "gabbro": {
-      "file": "gabbro-105-family-banner.png",
+      "file": "gabbro-106-family-banner.png",
       "platform": "gabbro",
-      "screenshot": "gabbro-105-01-juniper-four.png",
+      "screenshot": "gabbro-106-01-juniper-four.png",
       "screenshotSha256": "642064ffa68be8671c28242bda3cec4d42e1d561dea5a81a8331c8563632c828",
       "composition": "Modular blue geometry echoes the flexible readings and activity space.",
       "illustration": "Original XOCE vector watch illustration; supplied native capture embedded unchanged at native pixel size."

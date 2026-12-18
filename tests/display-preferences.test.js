@@ -166,3 +166,32 @@ test('new phone adopts the watch’s Day and Night decoration choices',()=>{
  assert.equal(s.USE_DECORATION_COLOR,true);assert.equal(s.DECORATION_COLOR,0xaa5500);
  assert.equal(s.NIGHT_USE_DECORATION_COLOR,true);assert.equal(s.NIGHT_DECORATION_COLOR,0);
 });
+
+test('Black corners defaults off, negotiates v7, survives reload and can be turned off',()=>{
+ const old=selected({USE_DECORATION_COLOR:true,DECORATION_COLOR:0});delete old.BLACK_CORNERS;
+ const r=rig({'clay-settings':JSON.stringify(old)});
+ assert.equal(state.read(r.storage).BLACK_CORNERS,false);
+ assert.equal(state.save(r.storage,{...old,BLACK_CORNERS:true}).ok,true);
+ const v=display.values(state.read(r.storage));assert.equal(v.length,31);
+ assert.deepEqual(v.slice(28),[0,0x1000000,1]);
+ assert.ok(r.controller.reconcile(true));assert.equal(r.sent.length,1);
+ assert.equal(frame(r),1,'A missed startup hello triggers a read-only capability probe');
+ r.controller.receive(display.encode(display.values(old),0,0,true,true,true,true,true));
+ assert.equal(r.controller.status().delivery.applied,false);assert.equal(r.sent.length,1);
+ r.controller.receive(display.encode(display.values(old),0,0,true,true,true,true,true,true));
+ const request=frame(r),revision=display.decode(request).revision;
+ assert.equal(request.length,132);assert.equal(display.decode(request).blackCorners,true);
+ assert.equal(display.decode(display.encode(v.slice(0,30),revision)).values.length,30);
+ assert.equal(r.controller.receive(display.encode(v.slice(0,30),revision)),false);
+ assert.equal(display.decode(display.encode(v.slice(0,30).concat(2),revision)),null);
+ assert.equal(r.controller.receive(request),true);
+ assert.equal(create({storage:r.storage}).status().settings.BLACK_CORNERS,true);
+ assert.ok(state.save(r.storage,{...old,BLACK_CORNERS:false}).ok);
+ r.controller.reconcile(false);
+ assert.equal(frame(r)[128],0);assert.equal(frame(r).length,132);
+ const cleared=display.decode(frame(r));
+ assert.equal(r.controller.receive(display.encode(cleared.values,cleared.revision,0,false,true,true,true,true)),false);
+ assert.equal(r.controller.receive(frame(r)),true);
+ assert.equal(create({storage:r.storage}).status().settings.BLACK_CORNERS,false);
+ assert.equal(create({storage:r.storage}).status().settings.USE_DECORATION_COLOR,true);
+});

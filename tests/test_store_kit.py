@@ -82,7 +82,7 @@ class FinalGallery(unittest.TestCase):
     def test_final_gallery_audit_rejects_native_or_nonicon_resource_changes(self):
         from gallery_reuse import identity
         baseline=json.loads((ROOT/'store/gallery-reuse-baseline.json').read_text())
-        version=json.loads((ROOT/'package.json').read_text())['version']
+        version=json.loads((ROOT/'store/final-gallery-reuse.json').read_text())['version']
         stem=json.loads((ROOT/'store/listing.json').read_text()).get('artifact_stem',json.loads((ROOT/'store/listing.json').read_text())['name'].replace(' ','-'))
         # Gallery reuse is pinned to the reviewed release. Development builds
         # can intentionally change rendering and have a separate audit.

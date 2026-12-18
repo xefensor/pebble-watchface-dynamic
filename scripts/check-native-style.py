@@ -814,7 +814,7 @@ def same_renderer_with_sdk_metadata(root, content, reference):
 
 def audit_preview_identity(root, version, binary, resources, allow_sdk_timestamp=False,
                            allow_sdk_build_id=False, historical_examples=False):
-    if version == "1.0.5":
+    if version in ("1.0.5","1.0.6"):
         from check_stage_previews import audit_stage_previews
         return audit_stage_previews(root, version)
     source = (root / "src/pkjs/settings-preview.js").read_text(encoding="utf-8")
@@ -889,7 +889,7 @@ def audit(pbw, root=ROOT, sdk_font_header=None, allow_sdk_timestamp=False,
           allow_sdk_build_id=False, historical_examples=False):
     package = json.loads((root / "package.json").read_text(encoding="utf-8"))
     settings = package["pebble"]
-    require(package["version"] in ("1.0.2", "1.0.3", "1.0.5"),
+    require(package["version"] in ("1.0.2", "1.0.3", "1.0.5", "1.0.6"),
             "Review this auditor for a different release version")
     require(settings["uuid"] == APP_UUID and settings["displayName"] == "Dynamic",
             "Dynamic's identity changed")
@@ -904,10 +904,12 @@ def audit(pbw, root=ROOT, sdk_font_header=None, allow_sdk_timestamp=False,
     from launcher_icon import audit_launcher
     audit_launcher(root, media)
     font_media = media[:-1]
-    review_keys = ("DATE_FORMAT", "SHOW_HOURLY_RAIN", "HOURLY_RAIN_DATA") if package["version"] in ("1.0.3","1.0.5") else ()
-    if package["version"] == "1.0.5":
+    review_keys = ("DATE_FORMAT", "SHOW_HOURLY_RAIN", "HOURLY_RAIN_DATA") if package["version"] in ("1.0.3","1.0.5","1.0.6") else ()
+    if package["version"] in ("1.0.5","1.0.6"):
         review_keys += ("SHOW_DECORATIONS","USE_DECORATION_COLOR","DECORATION_COLOR",
                         "NIGHT_USE_DECORATION_COLOR","NIGHT_DECORATION_COLOR")
+    if package["version"] == "1.0.6":
+        review_keys += ("BLACK_CORNERS",)
     require(tuple(settings["messageKeys"]) == LEGACY_KEYS + ("ANIMATIONS", "CLOCK_FORMAT", "NOTIFICATION_VIBRATION", "NIGHT_PALETTE", "NIGHT_BACKGROUND_COLOR", "NIGHT_TEXT_COLOR", "NIGHT_ACCENT_COLOR", "NOTIFICATION_APP_ONLY", "CONTEXT_STATE", "ACTIVITY_DATA", "REQUEST_ACTIVITIES", "SHOW_ACTIVITIES", "ACTIVITY_PRESENTED", "REQUEST_PRESENTATION", "TEXT_SIZE", "APPEARANCE_MODE", "MANUAL_APPEARANCE", "DISPLAY_PREFERENCES", "DISPLAY_PREFERENCES_RESULT", "SCREEN_SPLIT", "READING_LAYOUT", "HIDE_READING_TITLES", "SHAKE_READINGS", "LOWER_BACKGROUND_COLOR", "LOWER_TEXT_COLOR",  "NIGHT_LOWER_BACKGROUND_COLOR", "NIGHT_LOWER_TEXT_COLOR",
         "FONT_WATCHFACE", "FONT_CLOCK", "FONT_DATE", "FONT_READINGS", "FONT_ACTIVITIES", "FONT_DATA", "FONT_RESULT") + review_keys,
             "Preserve the earlier key prefix and append only display preference keys")
@@ -1035,7 +1037,7 @@ def audit(pbw, root=ROOT, sdk_font_header=None, allow_sdk_timestamp=False,
         if "XMLHttpRequest" in content:
             xhr.append(name)
     app_modules = APP_MODULES
-    if package["version"] in ("1.0.3","1.0.5"):
+    if package["version"] in ("1.0.3","1.0.5","1.0.6"):
         app_modules = (APP_MODULES - {"settings-preview.js", "settings-preview-round.js"}) | {
             "hourly-rain.js", "settings-preview-stage.js"}
     require(hosts == app_modules and modules == CORE_MODULES and

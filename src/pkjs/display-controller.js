@@ -5,7 +5,7 @@ var createFontDelivery=require('./font-delivery').create;
 function create(options){
   var storage=options.storage,send=options.send,later=options.later||setTimeout,cancel=options.cancel||clearTimeout;
   // Older watches negotiate the original display format in their hello.
-  var typography=null,dateFormat=null,decorations=null,decorationColors=null,installed=[];
+  var typography=null,dateFormat=null,decorations=null,decorationColors=null,blackCorners=null,installed=[];
   var fonts=createFontDelivery(storage,send,later,cancel);
   var generation=0,timer=null,attempts=0,activeRevision=null,mismatch=false,revisionPending=false,invalidated=null,confirmed=false;
   function stop(){if(timer!==null)cancel(timer);timer=null;fonts.stop();}
@@ -25,9 +25,13 @@ function create(options){
       }
       return;
     }
-    if(value.record.values.length===30&&decorationColors!==true){
-      if(decorationColors===false){
+    if((value.record.values.length===30&&decorationColors!==true)||(value.record.values.length===31&&blackCorners!==true)){
+      if(value.record.values.length===31?blackCorners===false:decorationColors===false){
         value.record.error='watch_save_unconfirmed';value.record.applied=null;state.commit(storage,value.record);
+      }else if(value.record.values.length===31){
+        // PKJS can start after the native hello. Ask again only for a setting
+        // that requires v7, within the same bounded delivery retry budget.
+        send({DISPLAY_PREFERENCES:1},function(){retry(g);},function(){retry(g);});
       }
       return;
     }
@@ -41,7 +45,7 @@ function create(options){
         state.commit(storage,value.record);
         return;
       }
-      send({DISPLAY_PREFERENCES:state.encode(value.record.values,value.record.revision,0,false,useTypography,dateFormat===true,decorations===true,decorationColors===true)},
+      send({DISPLAY_PREFERENCES:state.encode(value.record.values,value.record.revision,0,false,useTypography,dateFormat===true,decorations===true,decorationColors===true,blackCorners===true)},
         function(){retry(g);},function(){retry(g);});
     });
   }
@@ -74,7 +78,7 @@ function create(options){
   function receive(input){
     var received=state.decode(input);if(!received)return false;
     if(received.hello){
-      typography=!!received.typography;dateFormat=!!received.dateFormat;decorations=!!received.decorations;decorationColors=!!received.decorationColors;
+      typography=!!received.typography;dateFormat=!!received.dateFormat;decorations=!!received.decorations;decorationColors=!!received.decorationColors;blackCorners=!!received.blackCorners;
       installed=assets.selected(received.values.slice(state.fields.length,state.fields.length+assets.fields.length));
     }
     try{
@@ -84,13 +88,13 @@ function create(options){
       }
       var value=state.read(storage);if(!value)return false;
       if(!revisionPending&&value.stored&&value.record.revision!==invalidated&&received.revision===value.record.revision&&state.equal(received.values,value.record.values)&&
-          (!typography&&!value.record.fontChanges||received.typography)){
+          (!typography&&!value.record.fontChanges||received.typography)&&(!blackCorners||received.blackCorners)){
         if(!received.status){
           if(!mismatch&&value.record.error===null&&state.matches(value.record.applied,value.record)){
             confirmed=true;stop();return true;
           }
           installed=assets.selected(received.values.slice(state.fields.length,state.fields.length+assets.fields.length));
-          value.record.applied=state.encode(received.values,received.revision,0,false,received.typography,received.dateFormat,received.decorations,received.decorationColors);value.record.error=null;
+          value.record.applied=state.encode(received.values,received.revision,0,false,received.typography,received.dateFormat,received.decorations,received.decorationColors,received.blackCorners);value.record.error=null;
           if(!state.commit(storage,value.record)){mismatch=true;confirmed=false;return false;}
           mismatch=false;invalidated=null;confirmed=true;stop();return true;
         }
